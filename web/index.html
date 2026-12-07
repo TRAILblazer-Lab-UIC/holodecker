@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holosmith</title>
+<link rel="icon" type="image/svg+xml" href="/brand/favicon.svg">
+<link rel="preload" href="/vendor/fonts/Lexend-Variable.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 class="brand" style="margin:0;font-size:inherit"><img class="icon" src="/brand/icon.svg" alt=""><img class="word" src="/brand/wordmark.svg" alt="Holosmith"></h1>
+    <div class="sep"></div>
+    <select id="projSelect" title="Switch project" aria-label="Current project"></select>
+    <button id="btnProjects" title="Projects: new, import, export">Projects</button>
+    <div class="sep"></div>
+    <label class="lbl" for="verSelect">Version</label>
+    <select id="verSelect"></select>
+    <button id="btnBuild" title="Rebuild the current code at full resolution">Rebuild</button>
+    <button id="btnExport" class="primary" title="Export a printable 3D file">Export 3D</button>
+    <div class="spacer"></div>
+    <div id="chips" role="group" aria-label="Connection status"></div>
+    <button id="btnChat" title="Show/hide chat" aria-pressed="true">Chat</button>
+    <button id="btnSettings" title="Settings" aria-label="Settings">⚙ Settings</button>
+  </header>
+
+  <main id="main">
+    <section id="viewerWrap">
+      <canvas id="viewer" role="img" aria-label="3D model viewer: drag to orbit, right-drag to pan, scroll to zoom, arrow keys orbit"></canvas>
+      <div id="empty" class="hidden">No model yet: describe what you want in the chat →</div>
+      <div id="vinfo" class="ov">
+        <div class="row">Size (W×D×H) <b id="iSize">–</b></div>
+        <div class="row">Printer <b id="iPrinter">–</b></div>
+        <div class="row">Fits volume <b id="iFit">–</b></div>
+        <div class="row">Watertight <b id="iWt">–</b></div>
+        <div class="row">Triangles <b id="iTris">–</b></div>
+        <div class="note" id="iNote"></div>
+      </div>
+      <img id="refOverlay" class="hidden" alt="">
+      <div id="paramsPanel" class="ov hidden"><div class="ph"><b>Parameters</b><span class="spacer"></span>
+        <button id="btnParamsReset" title="Back to defaults">Reset</button></div><div id="paramsBody"></div>
+        <div class="hint">Changes rebuild a draft automatically.</div></div>
+      <div id="buildbar" class="ov hidden">
+        <div><span id="bStage">Building…</span> <span id="bPct" style="float:right"></span></div>
+        <div class="bar"><i id="bFill"></i></div>
+      </div>
+      <div id="vtools" class="ov">
+        <button data-view="front">Front</button><button data-view="back">Back</button>
+        <button data-view="left">Left</button><button data-view="right">Right</button>
+        <button data-view="top">Top</button><button data-view="iso">Iso</button>
+        <button data-view="face">Face</button>
+        <span class="sep"></span>
+        <button data-tog="spin">Rotate</button><button data-tog="wire">Wire</button>
+        <button data-tog="paint">Paint</button><button data-tog="overhang" title="Highlight faces needing support">Overhangs</button>
+        <button data-tog="plate" class="on">Plate</button>
+        <span class="sep"></span>
+        <select id="cmpSelect" title="Overlay another version as a ghost" aria-label="Compare with version"><option value="">Compare…</option></select>
+        <span class="sep ref-only"></span>
+        <button id="btnRefOv" class="ref-only" title="Show the primary reference over the viewer">Reference</button>
+        <input id="refOpacity" class="ref-only" type="range" min="0" max="100" value="45" title="Reference overlay opacity" aria-label="Reference overlay opacity" style="width:70px">
+        <button id="btnCompare" class="ref-only" title="Reference vs model: silhouette match score">Likeness</button>
+        <button id="btnParams" class="hidden" title="Tune the model's parameters">Params</button>
+      </div>
+      <div id="vhelp" class="ov">drag orbit · right-drag pan · wheel zoom · arrows orbit · R reset</div>
+    </section>
+    <div id="splitter" role="separator" aria-orientation="vertical" aria-label="Resize chat panel (left/right arrow keys)" tabindex="0" aria-valuemin="300" aria-valuemax="1200" aria-valuenow="430"></div>
+    <aside id="chat" aria-label="Chat and references">
+      <div id="phaseBar" title="Every project starts in Plan mode: the AI asks questions before building anything.">
+        <div class="step" data-phase="plan"><i>1</i>Plan</div><span class="arrow">›</span>
+        <div class="step" data-phase="render"><i>2</i>First render</div><span class="arrow">›</span>
+        <div class="step" data-phase="iterate"><i>3</i>Iterate</div>
+      </div>
+      <div id="phaseHint"></div>
+      <div id="chatHead"><span class="title" id="chatTitle">Chat</span>
+        <div class="seg"><button id="tabChat" class="on">Chat</button><button id="tabRefs">References <span id="refCount"></span></button></div>
+        <button id="btnStop" class="danger hidden">Stop</button>
+        <button id="btnFiles" title="View model code & notes">Code</button>
+      </div>
+      <div id="msgs" role="log" aria-live="polite" aria-label="Conversation" tabindex="0"></div>
+      <div id="refsPane" class="hidden">
+        <div id="refDrop" class="drop">Drop photos or illustrations here, or <button id="btnRefAdd">choose files</button>
+          <div class="hint">Use them for any project: front/side/back views, details, style references. PNG, JPG, WebP, SVG.</div>
+          <input type="file" aria-label="Add reference images" id="fileRef" accept="image/*,.svg" multiple class="hidden"></div>
+        <div id="refGrid"></div>
+        <div class="analyze">
+          <div class="row"><b>Vision analysis</b><span class="spacer"></span><span class="hint" id="anaRounds"></span></div>
+          <div class="hint">A vision model identifies distinguishing features, palette, proportions and print simplifications. Run several rounds and steer each one.</div>
+          <div class="row"><select id="anaProv" aria-label="Analysis provider"></select><input id="anaGuide" aria-label="Guidance for this analysis round" placeholder="Guidance for this round (optional), e.g. focus on the face"></div>
+          <div class="row"><span class="spacer"></span><button id="btnAnalyze" class="primary">Analyse references</button></div>
+          <div id="anaText" class="msg assistant hidden" tabindex="0" role="region" aria-label="Reference analysis (scrollable)"></div>
+        </div>
+      </div>
+      <div id="composer">
+        <div class="row">
+          <select id="provSel" title="AI provider" aria-label="AI provider"></select>
+          <select id="modelSel" title="Model" aria-label="Model"></select>
+        </div>
+        <div id="thumbs"></div>
+        <textarea id="input" aria-label="Message to the AI" placeholder="Describe a model or a change…  (Enter to send, Shift+Enter for newline, paste images)"></textarea>
+        <div class="row plan-only" id="planRow">
+          <label class="hint" style="display:flex;gap:6px;align-items:center;cursor:pointer">
+            <input type="checkbox" id="moreQ"> Ask me more questions about what I might want</label>
+          <span class="spacer"></span>
+          <button id="btnApprove" class="approve" title="Finish planning and build the first model">Approve plan &amp; render ›</button>
+        </div>
+        <div class="row"><span class="hint" id="composerHint"></span><span class="spacer"></span>
+          <button id="btnAttach" title="Attach reference image">Image</button>
+          <button id="btnSend" class="primary">Send</button></div>
+        <input type="file" aria-label="Attach images" id="fileAttach" accept="image/*" multiple class="hidden">
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- Projects -->
+<div id="mProjects" class="modal hidden"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="mProjectsH"><h2 id="mProjectsH">Projects <button class="x" data-close aria-label="Close dialog">✕</button></h2>
+  <div class="body">
+    <div class="row" style="display:flex;gap:8px;margin-bottom:12px">
+      <button class="primary" id="btnNew">New project</button>
+      <button id="btnImport">Import .holo / zip</button>
+      <input type="file" aria-label="Import project package" id="fileImport" accept=".holo,.zip" class="hidden">
+      <span class="spacer" style="flex:1"></span>
+      <label class="hint" for="pkgAll"><input type="checkbox" id="pkgAll"> include all versions in package</label>
+    </div>
+    <div class="projlist" id="projList"></div>
+  </div>
+</div></div>
+
+<!-- New project -->
+<div id="mNew" class="modal hidden"><div class="dialog small" role="dialog" aria-modal="true" aria-labelledby="mNewH"><h2 id="mNewH">New project <button class="x" data-close aria-label="Close dialog">✕</button></h2>
+  <div class="tabs" id="newTabs"><button data-start="idea" class="active">From an idea</button><button data-start="image">From an image</button></div>
+  <div class="body grid2">
+    <label for="newTitle">Title</label><input id="newTitle" placeholder="e.g. Dragon pencil holder">
+    <span class="img-only lblx" style="color:var(--mut);font-size:13px">Image(s)</span><div class="img-only"><div id="newDrop" class="drop small">Drop your mascot / logo / photo here, or <button id="btnNewImg">choose</button>
+      <input type="file" aria-label="Choose images" id="fileNewImg" accept="image/*,.svg" multiple class="hidden"></div><div id="newThumbs" class="thumbs"></div>
+      <div class="hint">First image = front view. Add side/back views if you have them; you can add more later.</div></div>
+    <label class="img-only" for="newOutput">Output</label><select id="newOutput" class="img-only"><option value="figurine">3D figurine</option><option value="relief">Relief / badge</option></select>
+    <label class="img-only" for="newMethod">Method</label><select id="newMethod" class="img-only">
+      <option value="auto">Auto (best available)</option><option value="sculpt">AI Sculpt (vision model writes the model)</option>
+      <option value="trellis">TRELLIS.2 on a compute node (full 3D)</option><option value="puffy">Puffy / plush from the artwork</option>
+      <option value="relief">Image Relief (layered)</option><option value="depth">Depth relief (AI depth map)</option></select>
+    <label class="img-only" for="newColor">Colour</label><select id="newColor" class="img-only"><option value="single">Single colour, paint guides</option>
+      <option value="layers">Layer colour swaps</option><option value="parts">Per-colour parts (multi-material)</option></select>
+    <label for="newGoal">Idea / first prompt</label><textarea id="newGoal" rows="4" placeholder="Describe what you want; it will be sent to the AI as the first message."></textarea>
+    <label for="newHeight">Print height (mm)</label><input id="newHeight" type="number" placeholder="printer default">
+  </div>
+  <div class="foot"><button data-close>Cancel</button><button class="primary" id="btnCreate">Create</button></div>
+</div></div>
+
+<!-- Export -->
+<div id="mExport" class="modal hidden"><div class="dialog small" role="dialog" aria-modal="true" aria-labelledby="mExportH"><h2 id="mExportH">Export 3D file <button class="x" data-close aria-label="Close dialog">✕</button></h2>
+  <div class="body">
+    <div class="grid2">
+      <label for="exVer">Version</label><select id="exVer"></select>
+      <label for="exFmt">Format</label><select id="exFmt"><option value="stl">STL (binary)</option><option value="3mf">3MF</option><option value="obj">OBJ</option></select>
+      <label for="exMode">Size</label><select id="exMode"><option value="as_built">As built</option><option value="height">Scale to height…</option><option value="fit">Max size that fits printer</option></select>
+      <label for="exHeight">Height (mm)</label><input id="exHeight" type="number" step="0.5">
+    </div>
+    <fieldset style="margin-top:12px"><legend>Colour</legend>
+      <div class="grid2"><label for="exColor">Mode</label><select id="exColor"><option value="single">Single colour (one file)</option>
+        <option value="layers">Layer colour swaps (filament change heights)</option><option value="parts">Per-colour parts (3MF / ZIP)</option></select></div>
+      <div id="exColorBody" class="hint" style="margin-top:8px"></div>
+    </fieldset>
+    <div class="report" id="exReport"></div>
+  </div>
+  <div class="foot"><button id="btnCheck">Printability check</button><button id="btnThin">+ thin walls</button>
+    <span style="flex:1"></span><button class="primary" id="btnDoExport">Download</button></div>
+</div></div>
+
+<!-- Files -->
+<div id="mFiles" class="modal hidden"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="mFilesH"><h2 id="mFilesH">Model code & notes <select id="fileSel" aria-label="File"></select><button class="x" data-close aria-label="Close dialog">✕</button></h2>
+  <div class="body"><pre id="fileView" style="font:12px/1.45 var(--mono);white-space:pre-wrap;margin:0"></pre></div>
+</div></div>
+
+<!-- Settings -->
+<div id="mSettings" class="modal hidden"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="mSettingsH"><h2 id="mSettingsH">Settings <button class="x" data-close aria-label="Close dialog">✕</button></h2>
+  <div class="tabs" id="setTabs">
+    <button data-tab="setup" class="active">Setup</button>
+    <button data-tab="printer">Printer</button><button data-tab="mesh">Mesh quality</button>
+    <button data-tab="claude">Claude</button><button data-tab="ollama">Open-source models</button>
+    <button data-tab="app">App</button>
+  </div>
+  <div class="body" id="setBody"></div>
+  <div class="foot"><span class="hint" id="setMsg" style="flex:1"></span><button data-close>Close</button><button class="primary" id="btnSaveSet">Save</button></div>
+</div></div>
+
+<div id="toast" class="hidden" role="status" aria-live="polite"></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

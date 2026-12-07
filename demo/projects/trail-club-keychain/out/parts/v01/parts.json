@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "parts": [
+    {
+      "name": "base",
+      "color": "#d8d8d8",
+      "file": "00_base.stl",
+      "tris": 24998,
+      "z_min": -0.0,
+      "z_max": 2.409,
+      "watertight": true
+    },
+    {
+      "name": "region0",
+      "color": "#2c5d8a",
+      "file": "01_region0.stl",
+      "tris": 25000,
+      "z_min": 2.188,
+      "z_max": 3.409,
+      "watertight": true
+    },
+    {
+      "name": "region1",
+      "color": "#1f3a5f",
+      "file": "02_region1.stl",
+      "tris": 25000,
+      "z_min": 2.19,
+      "z_max": 4.41,
+      "watertight": true
+    },
+    {
+      "name": "region2",
+      "color": "#f4f1e8",
+      "file": "03_region2.stl",
+      "tris": 25000,
+      "z_min": 2.189,
+      "z_max": 5.407,
+      "watertight": true
+    },
+    {
+      "name": "region3",
+      "color": "#ffcc33",
+      "file": "04_region3.stl",
+      "tris": 25000,
+      "z_min": 2.188,
+      "z_max": 6.406,
+      "watertight": true
+    },
+    {
+      "name": "region4",
+      "color": "#c9d6e2",
+      "file": "05_region4.stl",
+      "tris": 17060,
+      "z_min": 2.189,
+      "z_max": 7.411,
+      "watertight": true
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+[
+  {
+    "file": "front.png",
+    "role": "front",
+    "note": "original flat illustration of Comet the fox",
+    "added": "2026-12-05 22:18",
+    "cleaned_from": null,
+    "ops": [],
+    "primary": false
+  },
+  {
+    "file": "front_clean1.png",
+    "role": "front",
+    "note": "cleaned: background removed, cropped, 5 flat colours",
+    "added": "2026-12-05 22:19",
+    "cleaned_from": "front.png",
+    "ops": [
+      "remove_bg",
+      "crop",
+      "simplify"
+    ],
+    "primary": true
+  }
+]

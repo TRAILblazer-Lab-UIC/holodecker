@@ -1,0 +1,23 @@
+# Holosmith: never commit local state, secrets or user content
+.venv/
+/data/
+/logs/
+/projects/
+__pycache__/
+*.pyc
+*.sdf.npz
+node/data/
+node/.venv/
+# demo mode: commit synthetic content, not runtime state
+demo/data/runtime.json
+demo/data/secrets.json
+demo/data/agent_errors.json
+demo/data/browser-profile/
+demo/data/models/
+demo/projects/*/out/snaps/
+demo/projects/*/AGENTS.md
+demo/projects/*/GEMINI.md
+.DS_Store
+Thumbs.db
+demo/projects/*/out/latest.stl
+*.py.bak

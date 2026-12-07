@@ -1,0 +1,39 @@
+[
+  {
+    "version": 1,
+    "file": "v01.stl",
+    "note": "42 mm keychain with ring hole",
+    "draft": false,
+    "res": 0.15,
+    "tris": 225000,
+    "size_mm": [
+      44.0,
+      44.0,
+      7.4
+    ],
+    "watertight": true,
+    "volume_cm3": 6.18,
+    "scale": 1.0,
+    "fit_shrunk": false,
+    "face_target": null,
+    "shift": [
+      0.0344,
+      -0.0366,
+      0.0
+    ],
+    "design_bbox": [
+      [
+        -25.0,
+        -25.0,
+        -1.0
+      ],
+      [
+        25.0,
+        25.0,
+        9.4
+      ]
+    ],
+    "seconds": 123.1,
+    "built": "2026-12-05 22:26"
+  }
+]

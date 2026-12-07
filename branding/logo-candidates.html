@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holosmith: 30 logo candidates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Aldrich&family=Audiowide&family=Big+Shoulders+Display:wght@300;800&family=Bungee&family=Chakra+Petch:wght@300;700&family=Electrolize&family=Exo+2:wght@200;800&family=Goldman:wght@400;700&family=Gruppo&family=Jura:wght@300;700&family=Krona+One&family=Major+Mono+Display&family=Michroma&family=Monoton&family=Orbitron:wght@400;900&family=Oxanium:wght@200;800&family=Quantico:wght@400;700&family=Rajdhani:wght@300;700&family=Righteous&family=Russo+One&family=Saira:wght@100;800&family=Sarpanch:wght@400;900&family=Share+Tech+Mono&family=Space+Grotesk:wght@300;700&family=Syncopate:wght@400;700&family=Teko:wght@300;600&family=Tektur:wght@400;900&family=Turret+Road:wght@200;800&family=Unica+One&family=Zen+Dots&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0b0d10; --card:#14171c; --line:#262b33; --fg:#ece9e2; --mut:#9aa1ab; --y:#ffcc00; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:#0b0d10ee; backdrop-filter:blur(8px); border-bottom:1px solid var(--line);
+    padding:14px 28px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:18px; font-weight:650; }
+  header p { margin:0; color:var(--mut); font-size:13.5px; flex:1; min-width:280px; }
+  header button { background:var(--y); color:#111; border:0; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer; }
+  header .ghost { background:none; color:var(--fg); border:1px solid var(--line); font-weight:500; }
+  #picks { font-size:13px; color:var(--y); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(560px,1fr)); gap:20px; padding:24px 28px 60px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; }
+  .card.fav { border-color:var(--y); box-shadow:0 0 0 1px var(--y), 0 8px 30px #ffcc0022; }
+  .banner { display:block; width:100%; height:auto; }
+  .row { display:flex; gap:0; border-top:1px solid var(--line); }
+  .light, .dark { flex:1; padding:14px; display:flex; align-items:center; gap:14px; }
+  .light { background:#ffffff; } .dark { background:#0d1117; }
+  .light svg.mini, .dark svg.mini { height:46px; width:auto; }
+  .icons { display:flex; gap:10px; align-items:flex-end; }
+  .icons svg { display:block; }
+  .meta { padding:12px 16px 14px; display:flex; gap:12px; align-items:flex-start; border-top:1px solid var(--line); }
+  .num { font:800 22px/1 "Orbitron",sans-serif; color:var(--y); min-width:44px; }
+  .desc { flex:1; font-size:13px; color:var(--mut); }
+  .desc b { color:var(--fg); font-size:14px; display:block; margin-bottom:2px; }
+  .sw { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:3px; border:1px solid #fff3; }
+  .star { background:none; border:1px solid var(--line); color:var(--mut); border-radius:8px; padding:6px 10px; cursor:pointer; font-size:13px; }
+  .card.fav .star { color:#111; background:var(--y); border-color:var(--y); }
+  .note { padding:0 28px; color:var(--mut); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Holosmith: logo candidates</h1>
+  <p>Each candidate shows the README banner, how it reads on GitHub light and dark themes, and the app icon at 64/32/16 px. Click ★ to shortlist, then copy your picks, or just tell me the numbers.</p>
+  <span id="picks"></span>
+  <button class="ghost" id="clear">Clear</button>
+  <button id="copy">Copy my picks</button>
+</header>
+<p class="note">All icons are original vector art (a 3D grid-lined room/box). Fonts are open-source Google Fonts; the chosen font gets converted to outlines in the final SVG so it renders identically everywhere.</p>
+<div class="grid" id="grid"></div>
+
+<script>
+// ---------------------------------------------------------------- icon generators (viewBox 0 0 100 100)
+const L = (x1, y1, x2, y2) => `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}"/>`;
+const lerp = (a, b, t) => a + (b - a) * t;
+// perspective depth params (0 = back wall, 1 = front opening), evenly spaced in real depth
+const depths = (n, ratio) => [...Array(n)].map((_, k) => { const z = lerp(ratio, 1, (k + 1) / (n + 1)); return (1 / z - 1 / ratio) / (1 - 1 / ratio); });
+
+function room({ back = 36, div = 4, rings = 4, front = 84, opening = true, door = false, floorOnly = false } = {}) {
+  const c = 50, b0 = c - back / 2, b1 = c + back / 2, f0 = c - front / 2, f1 = c + front / 2, s = [];
+  // back wall grid
+  if (!floorOnly) for (let i = 0; i <= div; i++) { const t = b0 + (back * i) / div; s.push(L(t, b0, t, b1), L(b0, t, b1, t)); }
+  else s.push(L(b0, b1, b1, b1));
+  // converging lines from back-wall divisions to the opening
+  for (let i = 0; i <= div; i++) {
+    const tb = b0 + (back * i) / div, tf = f0 + (front * i) / div;
+    s.push(L(tb, b1, tf, f1));                                  // floor
+    if (!floorOnly) s.push(L(tb, b0, tf, f0), L(b0, tb, f0, tf), L(b1, tb, f1, tf)); // ceiling, walls
+  }
+  // depth rings
+  for (const p of depths(rings, front / back)) {
+    const a = lerp(b0, f0, p), z = lerp(b1, f1, p);
+    s.push(floorOnly ? L(a, z, z, z) : `<rect x="${a.toFixed(2)}" y="${a.toFixed(2)}" width="${(z - a).toFixed(2)}" height="${(z - a).toFixed(2)}" fill="none"/>`);
+  }
+  if (opening) s.push(`<rect x="${f0}" y="${f0}" width="${front}" height="${front}" fill="none" class="heavy"/>`);
+  if (door) { const w = back * 0.34, h = back * 0.62; s.push(`<rect x="${c - w / 2}" y="${b1 - h}" width="${w}" height="${h}" class="door"/>`); }
+  return s.join("");
+}
+
+const ISO = (x, y, z, S = 34, ox = 50, oy = 52) => [ox + (x - y) * 0.866 * S, oy + (x + y) * 0.5 * S - z * S];
+function isoFace(axisA, axisB, fixed, div) {
+  const s = [], P = (a, b) => { const v = { x: 0, y: 0, z: 0 }; v[axisA] = a; v[axisB] = b; Object.assign(v, fixed); return ISO(v.x, v.y, v.z); };
+  for (let i = 0; i <= div; i++) {
+    const t = i / div; let [x1, y1] = P(t, 0), [x2, y2] = P(t, 1); s.push(L(x1, y1, x2, y2));
+    [x1, y1] = P(0, t); [x2, y2] = P(1, t); s.push(L(x1, y1, x2, y2));
+  }
+  return s.join("");
+}
+const isoInterior = (div = 4) => isoFace("y", "z", { x: 0 }, div) + isoFace("x", "z", { y: 0 }, div) + isoFace("x", "y", { z: 0 }, div);
+const isoSolid = (div = 4) => isoFace("y", "z", { x: 1 }, div) + isoFace("x", "z", { y: 1 }, div) + isoFace("x", "y", { z: 1 }, div);
+function hexOutline() {
+  const p = [[1, 0, 0], [1, 0, 1], [0, 0, 1], [0, 1, 1], [0, 1, 0], [1, 1, 0]].map(([x, y, z]) => ISO(x, y, z));
+  return `<polygon points="${p.map(q => q.map(v => v.toFixed(2)).join(",")).join(" ")}" fill="none" class="heavy"/>`;
+}
+
+const ICONS = {
+  room:       { name: "Grid room",          svg: () => room() },
+  roomDense:  { name: "Dense grid room",    svg: () => room({ div: 6, rings: 6, back: 30 }) },
+  roomDoor:   { name: "Room with doorway",  svg: () => room({ door: true }) },
+  roomMin:    { name: "Minimal room",       svg: () => room({ div: 2, rings: 2, back: 40 }) },
+  floor:      { name: "Grid-floor room",    svg: () => room({ floorOnly: true, div: 8, rings: 5, back: 40, opening: true }) +
+                  `<rect x="30" y="30" width="40" height="40" fill="none" class="heavy"/>` +
+                  L(30, 30, 8, 8) + L(70, 30, 92, 8) },
+  isoIn:      { name: "Iso interior",       svg: () => isoInterior(4) },
+  isoHex:     { name: "Iso interior + hex", svg: () => isoInterior(4) + hexOutline() },
+  isoSolid:   { name: "Grid cube",          svg: () => isoSolid(3) + hexOutline() },
+};
+
+function iconSVG(style, pal, { size = 100, tile = pal.tile, glow = pal.glow, id = Math.random().toString(36).slice(2) } = {}) {
+  const sw = size <= 20 ? 3.2 : size <= 40 ? 2.0 : 1.25;
+  const bg = tile === "round" ? `<rect x="0" y="0" width="100" height="100" rx="22" fill="${pal.tileBg}"/>`
+    : tile === "square" ? `<rect width="100" height="100" fill="${pal.tileBg}"/>` : "";
+  const filt = glow ? `<filter id="g${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>` : "";
+  const inner = ICONS[style].svg();
+  const scale = tile ? 0.82 : 1, off = (100 - 100 * scale) / 2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}">
+    <defs>${filt}</defs>${bg}
+    <g transform="translate(${off} ${off}) scale(${scale})" stroke="${pal.line}" stroke-width="${sw}" stroke-linecap="round" fill="none" ${glow ? `filter="url(#g${id})"` : ""}>
+      <style>.heavy{stroke-width:${sw * 1.8}px}.door{fill:${pal.line};fill-opacity:.85;stroke:none}</style>${inner}</g></svg>`;
+}
+
+// ---------------------------------------------------------------- palettes
+const P = {
+  classic:  { line: "#FFCC00", text: "#FFCC00", accent: "#FFCC00", bg: "#050505", tileBg: "#050505", glow: true },
+  amber:    { line: "#F5A623", text: "#F5A623", accent: "#FFD27A", bg: "#0a0806", tileBg: "#0a0806", glow: true },
+  goldWhite:{ line: "#FFC72C", text: "#FFFFFF", accent: "#FFC72C", bg: "#0b0d12", tileBg: "#0b0d12", glow: false },
+  navy:     { line: "#FFD000", text: "#FFFFFF", accent: "#FFD000", bg: "#0B1020", tileBg: "#0B1020", glow: true },
+  teal:     { line: "#FFCC00", text: "#E8F7F5", accent: "#5FD3C6", bg: "#0d1414", tileBg: "#0d1414", glow: true },
+  inverse:  { line: "#111111", text: "#111111", accent: "#111111", bg: "#FFCC00", tileBg: "#FFCC00", glow: false },
+  charcoal: { line: "#E9B44C", text: "#E9B44C", accent: "#F2D49B", bg: "#1b1d21", tileBg: "#1b1d21", glow: false },
+  ember:    { line: "#FFB000", text: "#FFFFFF", accent: "#FF6A00", bg: "#0c0907", tileBg: "#0c0907", glow: true },
+  neon:     { line: "#FFE14D", text: "#FFE14D", accent: "#FFFFFF", bg: "#000000", tileBg: "#000000", glow: true },
+  slate:    { line: "#FFCC00", text: "#C9D1D9", accent: "#FFCC00", bg: "#161b22", tileBg: "#161b22", glow: false },
+};
+
+// ---------------------------------------------------------------- 30 candidates
+// text modes: plain | split (HOLO light + DECKER bold) | accentDeck (DECKER in accent) | outline | gradient | underline | caps-spaced
+const C = [
+  { icon: "room",      pal: "classic",   font: "Orbitron", w: 900, ls: 6,  mode: "plain",      upper: true,  title: "Classic Grid" },
+  { icon: "room",      pal: "goldWhite", font: "Michroma", w: 400, ls: 8,  mode: "accentDeck", upper: true,  title: "Gold & White Wide" },
+  { icon: "roomDense", pal: "neon",      font: "Audiowide", w: 400, ls: 3, mode: "plain",      upper: false, title: "Neon Arcade" },
+  { icon: "roomDoor",  pal: "navy",      font: "Exo 2", w: 800, ls: 4,     mode: "split",      upper: true,  title: "Night Doorway" },
+  { icon: "isoHex",    pal: "teal",      font: "Oxanium", w: 800, ls: 5,   mode: "accentDeck", upper: true,  title: "Hex Teal (current brand accent)" },
+  { icon: "roomMin",   pal: "classic",   font: "Syncopate", w: 700, ls: 10, mode: "plain",     upper: true,  title: "Minimal Syncopate" },
+  { icon: "floor",     pal: "amber",     font: "Big Shoulders Display", w: 800, ls: 6, mode: "underline", upper: true, title: "Amber Horizon" },
+  { icon: "isoIn",     pal: "charcoal",  font: "Chakra Petch", w: 700, ls: 3, mode: "split",   upper: true,  title: "Charcoal Iso" },
+  { icon: "isoSolid",  pal: "ember",     font: "Russo One", w: 400, ls: 2, mode: "gradient",   upper: true,  title: "Ember Cube" },
+  { icon: "room",      pal: "inverse",   font: "Tektur", w: 900, ls: 3,    mode: "plain",      upper: true,  title: "Hazard Yellow (inverse)" },
+  { icon: "roomDense", pal: "slate",     font: "Rajdhani", w: 700, ls: 8,  mode: "accentDeck", upper: true,  title: "GitHub Slate" },
+  { icon: "roomDoor",  pal: "classic",   font: "Quantico", w: 700, ls: 4,  mode: "outline",    upper: true,  title: "Outlined Quantico" },
+  { icon: "isoHex",    pal: "goldWhite", font: "Zen Dots", w: 400, ls: 2,  mode: "plain",      upper: false, title: "Rounded Zen" },
+  { icon: "room",      pal: "ember",     font: "Saira", w: 800, ls: 4,     mode: "split",      upper: true,  title: "Saira Split Ember" },
+  { icon: "floor",     pal: "neon",      font: "Monoton", w: 400, ls: 4,   mode: "plain",      upper: true,  title: "Retro Monoton" },
+  { icon: "roomMin",   pal: "navy",      font: "Krona One", w: 400, ls: 3, mode: "accentDeck", upper: true,  title: "Krona Navy" },
+  { icon: "isoIn",     pal: "classic",   font: "Goldman", w: 700, ls: 3,   mode: "gradient",   upper: true,  title: "Goldman Gradient" },
+  { icon: "roomDense", pal: "amber",     font: "Jura", w: 700, ls: 9,      mode: "plain",      upper: true,  title: "Jura Amber Spaced" },
+  { icon: "isoSolid",  pal: "teal",      font: "Space Grotesk", w: 700, ls: 0, mode: "accentDeck", upper: false, title: "Modern Grotesk" },
+  { icon: "room",      pal: "charcoal",  font: "Teko", w: 600, ls: 5,      mode: "underline",  upper: true,  title: "Teko Condensed" },
+  { icon: "roomDoor",  pal: "goldWhite", font: "Aldrich", w: 400, ls: 5,   mode: "split",      upper: true,  title: "Aldrich Doorway" },
+  { icon: "isoHex",    pal: "neon",      font: "Turret Road", w: 800, ls: 4, mode: "outline",  upper: true,  title: "Turret Outline" },
+  { icon: "floor",     pal: "slate",     font: "Electrolize", w: 400, ls: 6, mode: "accentDeck", upper: true, title: "Electrolize Horizon" },
+  { icon: "roomMin",   pal: "ember",     font: "Bungee", w: 400, ls: 2,    mode: "plain",      upper: true,  title: "Bungee Bold" },
+  { icon: "isoIn",     pal: "navy",      font: "Sarpanch", w: 900, ls: 4,  mode: "split",      upper: true,  title: "Sarpanch Night" },
+  { icon: "roomDense", pal: "classic",   font: "Share Tech Mono", w: 400, ls: 4, mode: "plain", upper: false, title: "Terminal Mono" },
+  { icon: "isoSolid",  pal: "amber",     font: "Unica One", w: 400, ls: 8, mode: "plain",      upper: true,  title: "Unica Amber" },
+  { icon: "room",      pal: "teal",      font: "Righteous", w: 400, ls: 2, mode: "accentDeck", upper: false, title: "Righteous Teal" },
+  { icon: "roomDoor",  pal: "inverse",   font: "Major Mono Display", w: 400, ls: 3, mode: "plain", upper: false, title: "Mono Display Inverse" },
+  { icon: "isoHex",    pal: "charcoal",  font: "Gruppo", w: 400, ls: 10, mode: "underline", upper: true,  title: "Gruppo Hairline" },
+];
+
+// ---------------------------------------------------------------- wordmark + banner
+function wordmark(c, pal, id) {
+  const word = c.upper ? "HOLOSMITH" : "Holosmith";
+  const [a, b] = c.upper ? ["HOLO", "DECKER"] : ["Holo", "decker"];
+  const base = `font-family="'${c.font}'" letter-spacing="${c.ls}"`;
+  const defs = c.mode === "gradient" ? `<linearGradient id="t${id}" x1="0" x2="1"><stop offset="0" stop-color="${pal.line}"/><stop offset="1" stop-color="${pal.accent}"/></linearGradient>` : "";
+  let t;
+  switch (c.mode) {
+    case "split": t = `<text ${base}><tspan font-weight="200" fill="${pal.text}">${a}</tspan><tspan font-weight="${c.w}" fill="${pal.accent}">${b}</tspan></text>`; break;
+    case "accentDeck": t = `<text ${base} font-weight="${c.w}"><tspan fill="${pal.text}">${a}</tspan><tspan fill="${pal.accent}">${b}</tspan></text>`; break;
+    case "outline": t = `<text ${base} font-weight="${c.w}" fill="none" stroke="${pal.line}" stroke-width="1.6">${word}</text>`; break;
+    case "gradient": t = `<text ${base} font-weight="${c.w}" fill="url(#t${id})">${word}</text>`; break;
+    default: t = `<text ${base} font-weight="${c.w}" fill="${pal.text}">${word}</text>`;
+  }
+  return { defs, t };
+}
+
+function banner(c, idx, { transparent = false, w = 900, h = 220 } = {}) {
+  const pal = P[c.pal], id = `c${idx}${transparent ? "t" : ""}`;
+  const { defs, t } = wordmark(c, pal, id);
+  const icon = iconSVG(c.icon, pal, { size: 150, tile: null, id }).replace(/^<svg[^>]*>|<\/svg>$/g, "");
+  const ul = c.mode === "underline" ? `<g class="ul" stroke="${pal.line}" stroke-width="2"></g>` : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" class="${transparent ? "mini" : "banner"}" data-idx="${idx}">
+    <defs>${defs}</defs>
+    ${transparent ? "" : `<rect width="${w}" height="${h}" rx="18" fill="${pal.bg}"/>`}
+    <g transform="translate(40 ${(h - 150) / 2})"><svg viewBox="0 0 100 100" width="150" height="150">${icon}</svg></g>
+    <g class="wm" transform="translate(225 ${h / 2})">${t}${ul}</g></svg>`;
+}
+
+// fit the wordmark into the space right of the icon (after fonts load)
+function fit(svg) {
+  const wm = svg.querySelector(".wm"), text = wm.querySelector("text");
+  const vb = svg.viewBox.baseVal, maxW = vb.width - 225 - 45, maxH = vb.height * 0.42;
+  text.setAttribute("font-size", 100);
+  const bb = text.getBBox();
+  const s = Math.min(maxW / bb.width, maxH / bb.height);
+  text.setAttribute("font-size", (100 * s).toFixed(1));
+  const b2 = text.getBBox();
+  text.setAttribute("y", (-(b2.y + b2.height / 2)).toFixed(1));
+  const ul = wm.querySelector(".ul");
+  if (ul) { const b3 = text.getBBox(); const y = b3.y + b3.height + 10;
+    ul.innerHTML = `<line x1="${b3.x}" y1="${y}" x2="${b3.x + b3.width}" y2="${y}"/>` +
+      [...Array(11)].map((_, i) => `<line x1="${b3.x + i * b3.width / 10}" y1="${y}" x2="${b3.x + i * b3.width / 10}" y2="${y + 6}"/>`).join(""); }
+}
+
+// ---------------------------------------------------------------- render
+const favs = new Set(JSON.parse(localStorage.getItem("hs.logo.favs") || "[]"));
+const grid = document.getElementById("grid");
+C.forEach((c, i) => {
+  const n = i + 1, pal = P[c.pal];
+  const card = document.createElement("div");
+  card.className = "card" + (favs.has(n) ? " fav" : "");
+  card.innerHTML = `${banner(c, n)}
+    <div class="row">
+      <div class="light">${banner(c, n, { transparent: true })}</div>
+      <div class="dark">${banner(c, n + 100, { transparent: true })}</div>
+    </div>
+    <div class="meta">
+      <div class="num">${String(n).padStart(2, "0")}</div>
+      <div class="desc"><b>${c.title}</b>
+        Icon: ${ICONS[c.icon].name} · Font: ${c.font} ${c.w} · Style: ${c.mode}${c.upper ? ", caps" : ""}<br>
+        <span class="sw" style="background:${pal.bg}"></span>bg ${pal.bg}
+        <span class="sw" style="background:${pal.line}"></span>lines ${pal.line}
+        <span class="sw" style="background:${pal.text}"></span>text ${pal.text}
+        ${pal.accent !== pal.text ? `<span class="sw" style="background:${pal.accent}"></span>accent ${pal.accent}` : ""}
+      </div>
+      <div class="icons">${iconSVG(c.icon, pal, { size: 64, tile: "round", id: "i64" + n })}${iconSVG(c.icon, pal, { size: 32, tile: "round", id: "i32" + n })}${iconSVG(c.icon, pal, { size: 16, tile: "round", glow: false, id: "i16" + n })}</div>
+      <button class="star">★ Shortlist</button>
+    </div>`;
+  card.querySelector(".star").onclick = () => { favs.has(n) ? favs.delete(n) : favs.add(n); card.classList.toggle("fav"); save(); };
+  grid.appendChild(card);
+});
+function save() {
+  localStorage.setItem("hs.logo.favs", JSON.stringify([...favs]));
+  document.getElementById("picks").textContent = favs.size ? `Shortlist: ${[...favs].sort((a, b) => a - b).join(", ")}` : "";
+}
+document.getElementById("copy").onclick = () => {
+  const txt = `Holosmith logo picks: ${[...favs].sort((a, b) => a - b).join(", ") || "(none)"}`;
+  navigator.clipboard.writeText(txt).then(() => { document.getElementById("copy").textContent = "Copied!"; setTimeout(() => document.getElementById("copy").textContent = "Copy my picks", 1500); });
+};
+document.getElementById("clear").onclick = () => { favs.clear(); document.querySelectorAll(".card.fav").forEach(c => c.classList.remove("fav")); save(); };
+save();
+document.fonts.ready.then(() => document.querySelectorAll("svg[data-idx]").forEach(fit));
+</script>
+</body>
+</html>

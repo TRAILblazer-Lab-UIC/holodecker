@@ -1,0 +1,166 @@
+[
+  {
+    "version": 1,
+    "file": "v01.stl",
+    "note": "First render: robot, simple pack, trekking pole, plain base",
+    "draft": true,
+    "res": 0.5,
+    "tris": 40000,
+    "size_mm": [
+      69.5,
+      51.3,
+      70.0
+    ],
+    "watertight": true,
+    "volume_cm3": 31.08,
+    "scale": 1.1539,
+    "fit_shrunk": false,
+    "face_target": [
+      0.0,
+      -10.39,
+      51.93
+    ],
+    "shift": [
+      0.0,
+      -0.0,
+      -0.0
+    ],
+    "design_bbox": [
+      [
+        -35.0,
+        -27.0,
+        -1.0
+      ],
+      [
+        35.0,
+        27.0,
+        63.0
+      ]
+    ],
+    "seconds": 25.1,
+    "built": "2026-12-05 22:11"
+  },
+  {
+    "version": 2,
+    "file": "v02.stl",
+    "note": "Bigger framed backpack with pockets + rolled bedroll",
+    "draft": true,
+    "res": 0.5,
+    "tris": 40000,
+    "size_mm": [
+      69.5,
+      51.3,
+      70.0
+    ],
+    "watertight": true,
+    "volume_cm3": 34.95,
+    "scale": 1.1539,
+    "fit_shrunk": false,
+    "face_target": [
+      0.0,
+      -10.39,
+      51.93
+    ],
+    "shift": [
+      0.0,
+      -0.0,
+      -0.0
+    ],
+    "design_bbox": [
+      [
+        -35.0,
+        -27.0,
+        -1.0
+      ],
+      [
+        35.0,
+        27.0,
+        63.0
+      ]
+    ],
+    "seconds": 23.6,
+    "built": "2026-12-05 22:11"
+  },
+  {
+    "version": 3,
+    "file": "v03.stl",
+    "note": "Trail scene: pebbles, boulder and a pine tree on the base",
+    "draft": true,
+    "res": 0.5,
+    "tris": 40000,
+    "size_mm": [
+      69.5,
+      51.3,
+      70.0
+    ],
+    "watertight": true,
+    "volume_cm3": 37.37,
+    "scale": 1.1539,
+    "fit_shrunk": false,
+    "face_target": [
+      0.0,
+      -10.39,
+      51.93
+    ],
+    "shift": [
+      0.0,
+      -0.0,
+      -0.0
+    ],
+    "design_bbox": [
+      [
+        -35.0,
+        -27.0,
+        -1.0
+      ],
+      [
+        35.0,
+        27.0,
+        63.0
+      ]
+    ],
+    "seconds": 18.7,
+    "built": "2026-12-05 22:12"
+  },
+  {
+    "version": 4,
+    "file": "v04.stl",
+    "note": "Final: smile, thicker pole grip, full resolution (print-ready)",
+    "draft": false,
+    "res": 0.15,
+    "tris": 300000,
+    "size_mm": [
+      69.8,
+      51.8,
+      70.0
+    ],
+    "watertight": true,
+    "volume_cm3": 37.37,
+    "scale": 1.1533,
+    "fit_shrunk": false,
+    "face_target": [
+      -0.01,
+      -10.38,
+      51.9
+    ],
+    "shift": [
+      -0.0114,
+      -0.0005,
+      0.0003
+    ],
+    "design_bbox": [
+      [
+        -35.0,
+        -27.0,
+        -1.0
+      ],
+      [
+        35.0,
+        27.0,
+        63.0
+      ]
+    ],
+    "seconds": 260.6,
+    "built": "2026-12-05 22:16"
+  }
+]

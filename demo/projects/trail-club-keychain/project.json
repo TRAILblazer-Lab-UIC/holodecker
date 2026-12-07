@@ -1,0 +1,20 @@
+{
+  "title": "Trail Club Keychain",
+  "created": "2026-11-20 16:20:00",
+  "updated": "2026-11-20 16:25:00",
+  "claude_session": null,
+  "build": {},
+  "phase": "iterate",
+  "source": {
+    "output": "relief",
+    "method": "relief",
+    "relief_style": "relief",
+    "color_mode": "parts"
+  },
+  "params": {
+    "width_mm": 42,
+    "hole_mm": 2.5,
+    "base": 2.4,
+    "border": 1.0
+  }
+}

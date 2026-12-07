@@ -1,0 +1,43 @@
+[
+  {
+    "version": 1,
+    "file": "v01.stl",
+    "note": "Puffy plush figurine with stand",
+    "draft": false,
+    "res": 0.15,
+    "tris": 100000,
+    "size_mm": [
+      46.3,
+      41.6,
+      70.0
+    ],
+    "watertight": true,
+    "volume_cm3": 24.3,
+    "scale": 1.0278,
+    "fit_shrunk": false,
+    "face_target": [
+      0.04,
+      -8.22,
+      49.67
+    ],
+    "shift": [
+      0.04,
+      -0.0001,
+      0.0
+    ],
+    "design_bbox": [
+      [
+        -28.5,
+        -28.5,
+        -1.0
+      ],
+      [
+        28.5,
+        28.5,
+        74.17647058823529
+      ]
+    ],
+    "seconds": 74.5,
+    "built": "2026-12-05 22:23"
+  }
+]

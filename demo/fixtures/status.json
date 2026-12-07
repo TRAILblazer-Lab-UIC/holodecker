@@ -1,0 +1,227 @@
+{
+  "claude": {
+    "installed": true,
+    "path": "/usr/local/bin/claude",
+    "version": "2.1.x",
+    "logged_in": true,
+    "auth_method": "claude.ai",
+    "connected": true,
+    "error": null,
+    "checked": 0
+  },
+  "ollama": [
+    {
+      "id": "local",
+      "name": "Local",
+      "url": "http://127.0.0.1:11434",
+      "online": true,
+      "active_url": "http://127.0.0.1:11434",
+      "latency_ms": 3,
+      "version": "0.40.x",
+      "models": [
+        {
+          "name": "qwen3.6:8b",
+          "size_gb": 6.1,
+          "params": "8B",
+          "quant": "Q4_K_M"
+        }
+      ],
+      "loaded": [],
+      "error": null
+    },
+    {
+      "id": "node-trail-gpu-01",
+      "name": "trail-gpu-01 (node)",
+      "url": "",
+      "node_id": "trail-gpu-01",
+      "online": true,
+      "active_url": "http://trail-gpu-01.tailnet.example:47501/ollama",
+      "latency_ms": 18,
+      "version": "0.40.x",
+      "models": [
+        {
+          "name": "qwen3.6:35b",
+          "size_gb": 41.2,
+          "params": "35B",
+          "quant": "Q8_0"
+        },
+        {
+          "name": "qwen3-coder-next",
+          "size_gb": 51.8,
+          "params": "80B",
+          "quant": "Q4_K_M"
+        },
+        {
+          "name": "gpt-oss:120b",
+          "size_gb": 65.3,
+          "params": "117B",
+          "quant": "MXFP4"
+        }
+      ],
+      "loaded": [
+        {
+          "name": "qwen3.6:35b",
+          "vram_gb": 44.9,
+          "expires": "in 27 minutes"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "openai": {
+    "enabled": false,
+    "name": "OpenAI-compatible",
+    "url": "http://127.0.0.1:8000/v1",
+    "model": "",
+    "online": false,
+    "models": []
+  },
+  "mlx": {
+    "enabled": true,
+    "name": "MLX (studio-mac)",
+    "url": "http://studio-mac.tailnet.example:8080/v1",
+    "model": "mlx-community/Qwen3.6-35B-A3B-4bit",
+    "online": true,
+    "models": [
+      "mlx-community/Qwen3.6-35B-A3B-4bit"
+    ]
+  },
+  "agents": [
+    {
+      "id": "claude",
+      "name": "Claude Code",
+      "installed": true,
+      "path": "/usr/local/bin/claude",
+      "version": "2.1.x (Claude Code)",
+      "logged_in": true,
+      "install": "npm install -g @anthropic-ai/claude-code   (or the native installer), then run `claude` once to sign in",
+      "docs": "https://docs.claude.com/claude-code",
+      "headless": true,
+      "connected": true
+    },
+    {
+      "id": "codex",
+      "name": "OpenAI Codex CLI",
+      "installed": true,
+      "path": "/usr/local/bin/codex",
+      "version": "codex-cli 0.9x",
+      "logged_in": true,
+      "install": "npm install -g @openai/codex, then `codex login`",
+      "docs": "https://developers.openai.com/codex/cli",
+      "headless": true,
+      "connected": true
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini CLI",
+      "installed": true,
+      "path": "/usr/local/bin/gemini",
+      "version": "0.7x",
+      "logged_in": true,
+      "install": "npm install -g @google/gemini-cli, then run `gemini` once to sign in (API key or paid plan).",
+      "docs": "https://geminicli.com/docs",
+      "headless": true,
+      "connected": true
+    },
+    {
+      "id": "agy",
+      "name": "Antigravity CLI",
+      "installed": true,
+      "path": "/usr/local/bin/agy",
+      "version": "1.5.x",
+      "logged_in": true,
+      "install": "Install Google Antigravity (includes the `agy` CLI), then run `agy` once to sign in",
+      "docs": "https://antigravity.google",
+      "headless": true,
+      "connected": true
+    },
+    {
+      "id": "copilot",
+      "name": "GitHub Copilot CLI",
+      "installed": true,
+      "path": "/usr/local/bin/copilot",
+      "version": "0.0.x",
+      "logged_in": true,
+      "install": "npm install -g @github/copilot, then run `copilot` and /login",
+      "docs": "https://docs.github.com/copilot",
+      "headless": true,
+      "connected": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "trail-gpu-01",
+      "name": "trail-gpu-01",
+      "url": "http://trail-gpu-01.tailnet.example:47501",
+      "online": true,
+      "paired": true,
+      "latency_ms": 18,
+      "active_url": "http://trail-gpu-01.tailnet.example:47501",
+      "error": null,
+      "version": "1.0.0",
+      "info": {
+        "name": "trail-gpu-01",
+        "version": "1.0.0",
+        "hardware": {
+          "os": "Linux 6.11 (DGX OS)",
+          "arch": "aarch64",
+          "cpu_cores": 20,
+          "apple_silicon": false,
+          "gpus": [
+            {
+              "name": "NVIDIA GB10 (unified memory)",
+              "mem_total_mb": "N/A",
+              "mem_used_mb": "N/A",
+              "util_pct": "4"
+            }
+          ]
+        },
+        "gen3d": [
+          {
+            "id": "trellis_cuda",
+            "name": "trellis2-cuda",
+            "available": true,
+            "detail": "CUDA 13.0, NVIDIA GB10"
+          }
+        ],
+        "ollama": true,
+        "openai": false,
+        "queue": 0,
+        "running": []
+      }
+    },
+    {
+      "id": "studio-mac",
+      "name": "studio-mac",
+      "url": "http://studio-mac.tailnet.example:47501",
+      "online": true,
+      "paired": true,
+      "latency_ms": 24,
+      "active_url": "http://studio-mac.tailnet.example:47501",
+      "error": null,
+      "version": "1.0.0",
+      "info": {
+        "name": "studio-mac",
+        "version": "1.0.0",
+        "hardware": {
+          "os": "Darwin 25.1",
+          "arch": "arm64",
+          "cpu_cores": 16,
+          "apple_silicon": true
+        },
+        "gen3d": [
+          {
+            "id": "trellis_mlx",
+            "name": "trellis2-mlx",
+            "available": true,
+            "detail": "trellis2_mlx importable"
+          }
+        ],
+        "ollama": false,
+        "openai": true,
+        "queue": 0,
+        "running": []
+      }
+    }
+  ]
+}

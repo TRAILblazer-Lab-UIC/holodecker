@@ -1,0 +1,243 @@
+[
+  {
+    "scenario": "Main view: chat",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "count": 27
+      }
+    ],
+    "contrast": {
+      "checked": 113,
+      "fails": []
+    }
+  },
+  {
+    "scenario": "References tab",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "count": 26
+      }
+    ],
+    "contrast": {
+      "checked": 73,
+      "fails": []
+    }
+  },
+  {
+    "scenario": "Projects dialog",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "count": 45
+      }
+    ],
+    "contrast": {
+      "checked": 30,
+      "fails": []
+    }
+  },
+  {
+    "scenario": "New project: idea",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "count": 31
+      }
+    ],
+    "contrast": {
+      "checked": 12,
+      "fails": []
+    }
+  },
+  {
+    "scenario": "New project: from image",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "count": 32
+      }
+    ],
+    "contrast": {
+      "checked": 19,
+      "fails": []
+    }
+  },
+  {
+    "scenario": "Export dialog",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "count": 27
+      }
+    ],
+    "contrast": {
+      "checked": 114,
+      "fails": []
+    }
+  },
+  {
+    "scenario": "Export: per-colour parts",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "count": 27
+      }
+    ],
+    "contrast": {
+      "checked": 114,
+      "fails": []
+    }
+  },
+  {
+    "scenario": "Model code dialog",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "count": 29
+      }
+    ],
+    "contrast": {
+      "checked": 3,
+      "fails": []
+    }
+  },
+  {
+    "scenario": "Settings: Setup",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "count": 73
+      }
+    ],
+    "contrast": {
+      "checked": 95,
+      "fails": []
+    }
+  },
+  {
+    "scenario": "Settings: Printer",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "count": 62
+      }
+    ],
+    "contrast": {
+      "checked": 28,
+      "fails": []
+    }
+  },
+  {
+    "scenario": "Settings: Mesh",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "count": 45
+      }
+    ],
+    "contrast": {
+      "checked": 17,
+      "fails": []
+    }
+  },
+  {
+    "scenario": "Settings: Claude",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "count": 48
+      }
+    ],
+    "contrast": {
+      "checked": 28,
+      "fails": []
+    }
+  },
+  {
+    "scenario": "Settings: Open-source models",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "count": 102
+      }
+    ],
+    "contrast": {
+      "checked": 99,
+      "fails": []
+    }
+  },
+  {
+    "scenario": "Settings: App",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "count": 43
+      }
+    ],
+    "contrast": {
+      "checked": 17,
+      "fails": []
+    }
+  },
+  {
+    "scenario": "Params panel + reference overlay",
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "count": 29
+      }
+    ],
+    "contrast": {
+      "checked": 116,
+      "fails": []
+    }
+  },
+  {
+    "scenario": "Keyboard checks",
+    "violations": [],
+    "incomplete": [],
+    "keyboard": [
+      [
+        "Enter on Settings opens the dialog and moves focus into it",
+        true
+      ],
+      [
+        "Tab x45 keeps focus inside the open dialog (no escape to page behind)",
+        true
+      ],
+      [
+        "Esc closes the dialog and returns focus to the Settings button",
+        true
+      ],
+      [
+        "Splitter resizes with ArrowLeft (430px -> 460px) and reports aria-valuenow",
+        true
+      ],
+      [
+        "Keyboard focus is visible (outline on focused button)",
+        true
+      ]
+    ],
+    "contrast": {
+      "checked": 0,
+      "fails": []
+    }
+  }
+]

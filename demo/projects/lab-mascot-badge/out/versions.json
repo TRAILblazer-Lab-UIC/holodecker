@@ -1,0 +1,76 @@
+[
+  {
+    "version": 1,
+    "file": "v01.stl",
+    "note": "Preview from image (not approved yet)",
+    "draft": true,
+    "res": 0.5,
+    "tris": 57512,
+    "size_mm": [
+      53.1,
+      76.6,
+      6.1
+    ],
+    "watertight": true,
+    "volume_cm3": 9.33,
+    "scale": 1.0,
+    "fit_shrunk": false,
+    "face_target": null,
+    "shift": [
+      0.0447,
+      -0.0406,
+      -0.0
+    ],
+    "design_bbox": [
+      [
+        -29.5,
+        -41.26470588235294,
+        -1.0
+      ],
+      [
+        29.5,
+        41.26470588235294,
+        9.0
+      ]
+    ],
+    "seconds": 20.8,
+    "built": "2026-12-05 22:19"
+  },
+  {
+    "version": 2,
+    "file": "v02.stl",
+    "note": "60 mm badge, keyring hole, layer heights snapped to 0.12 mm",
+    "draft": false,
+    "res": 0.15,
+    "tris": 100000,
+    "size_mm": [
+      63.0,
+      91.1,
+      5.9
+    ],
+    "watertight": true,
+    "volume_cm3": 12.99,
+    "scale": 1.0,
+    "fit_shrunk": false,
+    "face_target": null,
+    "shift": [
+      0.0534,
+      -0.0496,
+      0.0003
+    ],
+    "design_bbox": [
+      [
+        -34.5,
+        -48.53914590747331,
+        -1.0
+      ],
+      [
+        34.5,
+        48.53914590747331,
+        7.84
+      ]
+    ],
+    "seconds": 39.8,
+    "built": "2026-12-05 22:19"
+  }
+]

@@ -1,0 +1,31 @@
+{
+  "tailscale": true,
+  "peers_scanned": 6,
+  "nodes": [
+    {
+      "name": "trail-gpu-01",
+      "url": "http://trail-gpu-01:47501",
+      "fallback_url": "http://100.64.0.21:47501",
+      "version": "1.0.0",
+      "backends": [
+        "trellis2-cuda"
+      ]
+    },
+    {
+      "name": "studio-mac",
+      "url": "http://studio-mac:47501",
+      "fallback_url": "http://100.64.0.34:47501",
+      "version": "1.0.0",
+      "backends": [
+        "trellis2-mlx"
+      ]
+    },
+    {
+      "name": "lab-laptop",
+      "url": "http://lab-laptop:47501",
+      "fallback_url": "http://100.64.0.52:47501",
+      "version": "1.0.0",
+      "backends": []
+    }
+  ]
+}

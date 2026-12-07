@@ -1,0 +1,27 @@
+{
+  "os": "Linux 6.8 (Ubuntu 24.04)",
+  "arch": "x86_64",
+  "cpu_cores": 16,
+  "ram_gb": 64.0,
+  "apple_silicon": false,
+  "chip": "Synthetic 16-core workstation CPU",
+  "nvidia": [
+    {
+      "name": "NVIDIA RTX-class GPU",
+      "vram_gb": 24.0,
+      "driver": "560.xx"
+    }
+  ],
+  "rocm": false,
+  "mlx_installed": false,
+  "mlx_lm_installed": false,
+  "onnx_providers": [
+    "CUDAExecutionProvider",
+    "CPUExecutionProvider"
+  ],
+  "recommendations": [
+    "NVIDIA GPU: NVIDIA RTX-class GPU (24.0 GB)",
+    "Can run TRELLIS.2 (CUDA) via the Holosmith compute node.",
+    "Local LLMs up to ~30-35B (quantised): qwen3.6:35b (vision) is a good default."
+  ]
+}

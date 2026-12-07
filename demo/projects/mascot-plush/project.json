@@ -1,0 +1,18 @@
+{
+  "title": "Mascot Plush",
+  "created": "2026-11-19 09:40:00",
+  "updated": "2026-11-19 09:46:00",
+  "claude_session": null,
+  "build": {},
+  "phase": "iterate",
+  "source": {
+    "output": "figurine",
+    "method": "puffy",
+    "relief_style": "puffy",
+    "color_mode": "single"
+  },
+  "params": {
+    "depth": 8.0,
+    "detail": 1.2
+  }
+}

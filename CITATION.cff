@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use Holosmith in research or teaching, please cite it."
+title: "Holosmith: text-based, privacy-preserving prompt-to-3D-print studio"
+type: software
+authors:
+  - family-names: Riel
+    given-names: Jeremy
+    affiliation: "UIC TRAILblazer Lab"
+url: "https://www.trailblazerlab.org"
+license: MIT
+version: 1.0.0
+date-released: 2026-12-06
+keywords: [3D printing, generative design, signed distance fields, local LLM, privacy, education]

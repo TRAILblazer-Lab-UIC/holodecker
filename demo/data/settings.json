@@ -1,0 +1,139 @@
+{
+  "printers": [
+    {
+      "id": "tina2c",
+      "name": "Entina Tina2C",
+      "volume": [
+        100,
+        100,
+        100
+      ],
+      "nozzle": 0.4,
+      "layer": 0.12,
+      "min_feature": 1.2,
+      "max_overhang": 45,
+      "default_height": 70
+    },
+    {
+      "id": "bambu-a1-demo",
+      "name": "Bambu Lab A1 (AMS lite)",
+      "volume": [
+        256,
+        256,
+        256
+      ],
+      "nozzle": 0.4,
+      "layer": 0.16,
+      "min_feature": 1.2,
+      "max_overhang": 45,
+      "default_height": 120,
+      "materials": 4,
+      "source": "https://bambulab.com/en/a1"
+    }
+  ],
+  "active_printer": "tina2c",
+  "mesh": {
+    "res": 0.15,
+    "draft_res": 0.5,
+    "max_faces": 300000,
+    "smooth_iters": 12,
+    "draft_first": true
+  },
+  "ai": {
+    "default_provider": "claude",
+    "claude": {
+      "model": "",
+      "extra_args": "",
+      "permission_mode": "acceptEdits"
+    },
+    "ollama": {
+      "endpoints": [
+        {
+          "id": "local",
+          "name": "Local",
+          "url": "http://127.0.0.1:11434"
+        },
+        {
+          "id": "node-trail-gpu-01",
+          "name": "trail-gpu-01 (node)",
+          "node_id": "trail-gpu-01",
+          "url": ""
+        }
+      ],
+      "active_endpoint": "node-trail-gpu-01",
+      "model": "qwen3.6:35b",
+      "num_ctx": 32768,
+      "temperature": 0.4,
+      "keep_alive": "30m",
+      "repair_rounds": 3,
+      "review_passes": 1,
+      "history_turns": 12
+    },
+    "openai": {
+      "enabled": false,
+      "name": "OpenAI-compatible",
+      "url": "http://127.0.0.1:8000/v1",
+      "api_key": "",
+      "model": ""
+    },
+    "mlx": {
+      "enabled": true,
+      "name": "MLX (studio-mac)",
+      "url": "http://studio-mac.tailnet.example:8080/v1",
+      "model": "mlx-community/Qwen3.6-35B-A3B-4bit"
+    },
+    "agents": {
+      "claude": {
+        "model": ""
+      },
+      "codex": {
+        "model": ""
+      },
+      "gemini": {
+        "model": ""
+      },
+      "agy": {
+        "model": ""
+      },
+      "copilot": {
+        "model": ""
+      },
+      "auto_build": true
+    }
+  },
+  "compute": {
+    "nodes": [
+      {
+        "id": "trail-gpu-01",
+        "name": "trail-gpu-01",
+        "url": "http://trail-gpu-01.tailnet.example:47501",
+        "fallback_url": "http://100.64.0.21:47501"
+      },
+      {
+        "id": "studio-mac",
+        "name": "studio-mac",
+        "url": "http://studio-mac.tailnet.example:47501",
+        "fallback_url": "http://100.64.0.34:47501"
+      }
+    ],
+    "routing": {
+      "gen3d": "auto",
+      "depth": "local"
+    },
+    "gen3d": {
+      "seed": 0,
+      "steps": 12,
+      "faces": 200000,
+      "texture": false
+    },
+    "setup_done": true
+  },
+  "app": {
+    "preferred_port": 47391,
+    "port_range": [
+      47391,
+      47450
+    ],
+    "browser": "auto"
+  }
+}

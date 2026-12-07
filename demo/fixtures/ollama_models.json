@@ -1,0 +1,83 @@
+{
+  "local": {
+    "id": "local",
+    "name": "Local",
+    "url": "http://127.0.0.1:11434",
+    "online": true,
+    "active_url": "http://127.0.0.1:11434",
+    "latency_ms": 3,
+    "version": "0.40.x",
+    "models": [
+      {
+        "name": "qwen3.6:8b",
+        "size_gb": 6.1,
+        "params": "8B",
+        "quant": "Q4_K_M",
+        "capabilities": [
+          "completion",
+          "vision"
+        ],
+        "vision": true,
+        "context": 131072
+      }
+    ],
+    "loaded": [],
+    "error": null
+  },
+  "node-trail-gpu-01": {
+    "id": "node-trail-gpu-01",
+    "name": "trail-gpu-01 (node)",
+    "url": "",
+    "node_id": "trail-gpu-01",
+    "online": true,
+    "active_url": "http://trail-gpu-01.tailnet.example:47501/ollama",
+    "latency_ms": 18,
+    "version": "0.40.x",
+    "models": [
+      {
+        "name": "qwen3.6:35b",
+        "size_gb": 41.2,
+        "params": "35B",
+        "quant": "Q8_0",
+        "capabilities": [
+          "completion",
+          "vision"
+        ],
+        "vision": true,
+        "context": 262144
+      },
+      {
+        "name": "qwen3-coder-next",
+        "size_gb": 51.8,
+        "params": "80B",
+        "quant": "Q4_K_M",
+        "capabilities": [
+          "completion",
+          "tools"
+        ],
+        "vision": false,
+        "context": 262144
+      },
+      {
+        "name": "gpt-oss:120b",
+        "size_gb": 65.3,
+        "params": "117B",
+        "quant": "MXFP4",
+        "capabilities": [
+          "completion",
+          "thinking"
+        ],
+        "vision": false,
+        "context": 131072
+      }
+    ],
+    "loaded": [
+      {
+        "name": "qwen3.6:35b",
+        "vram_gb": 44.9,
+        "expires": "in 27 minutes"
+      }
+    ],
+    "error": null
+  }
+}

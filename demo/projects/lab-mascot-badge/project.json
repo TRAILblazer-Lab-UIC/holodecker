@@ -1,0 +1,20 @@
+{
+  "title": "Lab Mascot Badge",
+  "created": "2026-11-18 14:01:00",
+  "updated": "2026-11-18 14:15:00",
+  "claude_session": null,
+  "build": {},
+  "phase": "iterate",
+  "source": {
+    "output": "relief",
+    "method": "relief",
+    "relief_style": "relief",
+    "color_mode": "layers"
+  },
+  "params": {
+    "width_mm": 60,
+    "hole_mm": 2.5,
+    "layer_step": 0.96,
+    "first_layer": 0.96
+  }
+}

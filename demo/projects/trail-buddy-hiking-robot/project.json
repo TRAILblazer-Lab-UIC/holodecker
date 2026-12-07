@@ -1,0 +1,10 @@
+{
+  "title": "Trail Buddy: hiking robot",
+  "created": "2026-11-14 09:58:00",
+  "updated": "2026-11-14 10:35:00",
+  "claude_session": null,
+  "build": {
+    "height": 70
+  },
+  "phase": "iterate"
+}
