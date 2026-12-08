@@ -1,24 +1,24 @@
 # Holosmith WCAG 2.1 AA audit (axe-core)
 
-Run: 2026-12-07 11:50 · rules: wcag2a, wcag2aa, wcag21a, wcag21aa · excluded: 3D WebGL canvas (#viewer) and decorative reference overlay
+Run: 2026-12-07 21:03 · rules: wcag2a, wcag2aa, wcag21a, wcag21aa · excluded: 3D WebGL canvas (#viewer) and decorative reference overlay
 
 | Screen | axe violations | Text contrast check (composited) | axe 'needs review' |
 |---|---|---|---|
-| Main view: chat | 0 | 113/113 pass | color-contrast(27) |
-| References tab | 0 | 73/73 pass | color-contrast(26) |
-| Projects dialog | 0 | 30/30 pass | color-contrast(45) |
-| New project: idea | 0 | 12/12 pass | color-contrast(31) |
-| New project: from image | 0 | 19/19 pass | color-contrast(32) |
-| Export dialog | 0 | 114/114 pass | color-contrast(27) |
-| Export: per-colour parts | 0 | 114/114 pass | color-contrast(27) |
-| Model code dialog | 0 | 3/3 pass | color-contrast(29) |
-| Settings: Setup | 0 | 95/95 pass | color-contrast(73) |
-| Settings: Printer | 0 | 28/28 pass | color-contrast(62) |
-| Settings: Mesh | 0 | 17/17 pass | color-contrast(45) |
-| Settings: Claude | 0 | 28/28 pass | color-contrast(48) |
-| Settings: Open-source models | 0 | 99/99 pass | color-contrast(102) |
-| Settings: App | 0 | 17/17 pass | color-contrast(43) |
-| Params panel + reference overlay | 0 | 116/116 pass | color-contrast(29) |
+| Main view: chat | 0 | 121/121 pass | color-contrast(35) |
+| References tab | 0 | 126/126 pass | color-contrast(36) |
+| Projects dialog | 0 | 30/30 pass | color-contrast(53) |
+| New project: idea | 0 | 12/12 pass | color-contrast(39) |
+| New project: from image | 0 | 19/19 pass | color-contrast(40) |
+| Export dialog | 0 | 11/11 pass | color-contrast(39) |
+| Export: per-colour parts | 0 | 11/11 pass | color-contrast(39) |
+| Model code dialog | 0 | 3/3 pass | color-contrast(38) |
+| Settings: Setup | 0 | 98/98 pass | color-contrast(83) |
+| Settings: Printer | 0 | 28/28 pass | color-contrast(70) |
+| Settings: Mesh | 0 | 17/17 pass | color-contrast(53) |
+| Settings: Claude | 0 | 29/29 pass | color-contrast(56) |
+| Settings: Open-source models | 0 | 99/99 pass | color-contrast(110) |
+| Settings: App | 0 | 17/17 pass | color-contrast(51) |
+| Params panel + reference overlay | 0 | 131/131 pass | color-contrast(51) |
 | Keyboard checks | 0 | 0/0 pass | - |
 
 **Total failures: 0** (axe 0, contrast check 0)

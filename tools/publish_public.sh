@@ -13,7 +13,7 @@ git clone -q --depth 1 https://github.com/TRAILblazer-Lab-UIC/holosmith.git "$WO
 find "$WORK/pub" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 git archive HEAD | tar -x -C "$WORK/pub"
 # private-only files: kept in holosmith-dev, never published
-PRIVATE_ONLY=(SAVESTATE.md collateral)
+PRIVATE_ONLY=(SAVESTATE.md bundling.md collateral)
 for f in "${PRIVATE_ONLY[@]}"; do rm -rf "$WORK/pub/$f"; done
 cd "$WORK/pub"
 git config user.name "$(git -C "$OLDPWD" config user.name)"

@@ -39,6 +39,7 @@ DEFAULTS = {
              "draft_first": True},
     "ai": {
         "default_provider": "claude",
+        "auto_resume": True,      # resume a turn cut off by a usage cap when the window reopens
         "claude": {"model": "", "extra_args": "", "permission_mode": "acceptEdits"},
         "ollama": {
             "endpoints": [

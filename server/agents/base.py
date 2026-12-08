@@ -66,6 +66,12 @@ MORE_QUESTIONS = ("\n\n(The user checked \"Ask me more questions about what I mi
                   "acknowledging these answers, ask a new, deeper round of questions in a `questions` block.)")
 APPROVE = ("The plan is approved: proceed to the first render now. Record the decisions in NOTES.md, "
            "then build the model.")
+RESUME_AFTER_LIMIT = ("(Holosmith: your previous turn was cut off because the provider's usage window closed. "
+                      "It has reopened. Continue exactly where you left off: check NOTES.md and the latest "
+                      "version, finish the work in progress, build, and report as usual.)")
+CONTINUE = ("(Holosmith: the user interrupted your previous turn and now asks you to continue. Pick up where "
+            "you left off: check NOTES.md and the latest version first.)")
+QUEUED_PREFIX = "While you were working, the user added:\n"
 
 
 IMAGE_RULES = """

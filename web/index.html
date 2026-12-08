@@ -29,10 +29,23 @@
 
   <main id="main">
     <section id="viewerWrap">
+      <div id="busyGlow" aria-hidden="true"></div>
       <canvas id="viewer" role="img" aria-label="3D model viewer: drag to orbit, right-drag to pan, scroll to zoom, arrow keys orbit"></canvas>
       <div id="empty" class="hidden">No model yet: describe what you want in the chat →</div>
       <div id="vinfo" class="ov">
         <div class="row">Size (W×D×H) <b id="iSize">–</b></div>
+        <div id="sizeEdit" class="hidden" role="group" aria-label="Quick resize, keeps proportions">
+          <div class="sz">
+            <label>W <input id="szW" type="number" min="0" step="0.1" inputmode="decimal" aria-label="Width"></label>
+            <label>D <input id="szD" type="number" min="0" step="0.1" inputmode="decimal" aria-label="Depth"></label>
+            <label>H <input id="szH" type="number" min="0" step="0.1" inputmode="decimal" aria-label="Height"></label>
+            <span class="unit" id="szUnit">mm</span><span title="Proportions are locked: changing one size scales the whole model" aria-hidden="true">🔒</span>
+          </div>
+          <div class="row szAct"><span class="hint" id="szHint">Type one size; the others follow.</span>
+            <button id="btnSzApply" class="primary" disabled title="Scale this version into a new version now (no AI)">Apply size</button></div>
+          <div class="row szAct hidden" id="szFullRow"><span class="hint" id="szLock"></span>
+            <button id="btnSzFull" title="Re-mesh from the model code at this size for full detail">Rebuild at full detail</button></div>
+        </div>
         <div class="row">Printer <b id="iPrinter">–</b></div>
         <div class="row">Fits volume <b id="iFit">–</b></div>
         <div class="row">Watertight <b id="iWt">–</b></div>
@@ -43,6 +56,14 @@
       <div id="paramsPanel" class="ov hidden"><div class="ph"><b>Parameters</b><span class="spacer"></span>
         <button id="btnParamsReset" title="Back to defaults">Reset</button></div><div id="paramsBody"></div>
         <div class="hint">Changes rebuild a draft automatically.</div></div>
+      <div id="paintPanel" class="ov hidden" role="dialog" aria-label="Paint colours">
+        <div class="ph"><b>Paint</b><span class="spacer"></span><button id="btnPaintClose" aria-label="Close paint colours">✕</button></div>
+        <div class="hint" id="paintTarget">Whole model</div>
+        <div class="swatches" id="swatches" role="group" aria-label="Basic colours"></div>
+        <div class="row"><label for="paintWheel">Colour wheel</label><input type="color" id="paintWheel" value="#f0a860"><code id="paintHex">#f0a860</code></div>
+        <div id="partList"></div>
+        <div class="hint" id="partHint"></div>
+      </div>
       <div id="buildbar" class="ov hidden">
         <div><span id="bStage">Building…</span> <span id="bPct" style="float:right"></span></div>
         <div class="bar"><i id="bFill"></i></div>
@@ -54,8 +75,9 @@
         <button data-view="face">Face</button>
         <span class="sep"></span>
         <button data-tog="spin">Rotate</button><button data-tog="wire">Wire</button>
-        <button data-tog="paint">Paint</button><button data-tog="overhang" title="Highlight faces needing support">Overhangs</button>
+        <button data-tog="paint">Paint</button><button id="btnPaintPick" title="Paint colours" aria-label="Choose paint colours" aria-expanded="false" aria-controls="paintPanel">🎨</button><button data-tog="overhang" title="Highlight faces needing support">Overhangs</button>
         <button data-tog="plate" class="on">Plate</button>
+        <button id="btnRulers" title="Show rulers along the plate" aria-pressed="false">Rulers</button><button id="btnUnit" title="Ruler and size units" aria-label="Units: millimetres (click for inches)">mm</button>
         <span class="sep"></span>
         <select id="cmpSelect" title="Overlay another version as a ghost" aria-label="Compare with version"><option value="">Compare…</option></select>
         <span class="sep ref-only"></span>
@@ -76,8 +98,20 @@
       <div id="phaseHint"></div>
       <div id="chatHead"><span class="title" id="chatTitle">Chat</span>
         <div class="seg"><button id="tabChat" class="on">Chat</button><button id="tabRefs">References <span id="refCount"></span></button></div>
-        <button id="btnStop" class="danger hidden">Stop</button>
+        <button id="btnContinue" class="primary hidden" title="Continue the interrupted turn in the same AI session">Continue ›</button>
+        <button id="btnStop" class="danger hidden" title="Interrupt (Esc): stops the current step, keeps the AI session">Interrupt</button>
         <button id="btnFiles" title="View model code & notes">Code</button>
+      </div>
+      <div id="busyStrip" class="hidden" role="status" aria-live="polite">
+        <span class="lamp" aria-hidden="true"></span><b id="bsLabel">Working</b><span id="bsTime"></span>
+        <span id="bsLast" class="last"></span>
+        <button id="btnStatus" title="Show what's happening right now (doesn't ask the AI)">Status</button>
+      </div>
+      <div id="pauseBanner" class="hidden" role="alert">
+        <div><b id="pbTitle">Paused</b> <span id="pbText"></span></div>
+        <div class="row"><span id="pbCount" class="count"></span><span class="spacer"></span>
+          <button id="btnResumeNow" class="primary">Resume now</button>
+          <button id="btnCancelResume">Cancel auto-resume</button></div>
       </div>
       <div id="msgs" role="log" aria-live="polite" aria-label="Conversation" tabindex="0"></div>
       <div id="refsPane" class="hidden">
@@ -98,6 +132,7 @@
           <select id="provSel" title="AI provider" aria-label="AI provider"></select>
           <select id="modelSel" title="Model" aria-label="Model"></select>
         </div>
+        <div id="queueBox" class="hidden" aria-label="Queued messages"></div>
         <div id="thumbs"></div>
         <textarea id="input" aria-label="Message to the AI" placeholder="Describe a model or a change…  (Enter to send, Shift+Enter for newline, paste images)"></textarea>
         <div class="row plan-only" id="planRow">

@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shutil
+import threading
 import time
 import zipfile
 
@@ -32,11 +33,18 @@ def slugify(title):
 
 
 def _read_json(path, default):
-    try:
-        with open(path, encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        return default
+    for attempt in range(8):
+        try:
+            with open(path, encoding="utf-8") as f:
+                return json.load(f)
+        except FileNotFoundError:
+            return default
+        except (PermissionError, json.JSONDecodeError):
+            # Windows: os.replace by another thread can briefly lock/empty the file; retry
+            time.sleep(0.02 * (attempt + 1))
+        except Exception:
+            return default
+    return default
 
 
 def _write_json(path, data):
@@ -70,12 +78,16 @@ def get(slug):
     return meta
 
 
+_meta_lock = threading.RLock()
+
+
 def update_meta(slug, **kw):
-    meta = _read_json(_p(slug, "project.json"), {})
-    meta.update(kw)
-    meta["updated"] = time.strftime("%Y-%m-%d %H:%M:%S")
-    _write_json(_p(slug, "project.json"), meta)
-    return meta
+    with _meta_lock:                     # chat, scheduler and builds update meta from several threads
+        meta = _read_json(_p(slug, "project.json"), {})
+        meta.update(kw)
+        meta["updated"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        _write_json(_p(slug, "project.json"), meta)
+        return meta
 
 
 def ensure_tooling(slug):

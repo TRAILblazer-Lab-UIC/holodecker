@@ -101,12 +101,21 @@ function meshTab() {
   </div><p class="hint">0.15 mm ≈ 0.18 mm at 70 mm print height: finer than a 0.4 nozzle resolves. Smaller = slower and larger files. 900k triangles ≈ 45 MB STL.</p></fieldset>`;
 }
 
+// ---- usage windows (from the CLIs' own rate-limit reports) ----
+function usageLine(pid) {
+  const u = state.status?.usage?.[pid];
+  if (!u) return "";
+  if (u.blocked) return `<div class="hint"><span class="tag warn">usage limit</span> ${u.window ? esc(u.window) + " window · " : ""}resets ${esc(u.resets_label || "time unknown")}</div>`;
+  if (u.utilization != null) return `<div class="hint">${Math.round(u.utilization)}% of the ${esc(u.window || "usage")} window used${u.resets_label ? ` · resets ${esc(u.resets_label)}` : ""}</div>`;
+  return "";
+}
+
 // ---- claude ----
 function claudeTab() {
   const c = state.status?.claude || {}, cfg = S.ai.claude;
   return `<fieldset><legend>Connection</legend><div class="grid2">
       <label>Status</label><div><span class="tag ${c.connected ? "ok" : "warn"}">${c.connected ? "connected" : "not connected"}</span>
-        ${c.version ? `<span class="tag">v${esc(c.version)}</span>` : ""}${c.auth_method ? `<span class="tag">${esc(c.auth_method)}</span>` : ""}</div>
+        ${c.version ? `<span class="tag">v${esc(c.version)}</span>` : ""}${c.auth_method ? `<span class="tag">${esc(c.auth_method)}</span>` : ""}${usageLine("claude")}</div>
       <label>CLI path</label><div class="hint">${esc(c.path || "not found: install Claude Code, then run `claude` once to log in")}</div>
       <label></label><div><button id="cTest">Test connection</button> ${state.cur ? `<button id="cReset">Reset this project's Claude session</button>` : ""}</div>
     </div></fieldset>
@@ -247,6 +256,7 @@ function collect() {
     Object.assign(S.compute.gen3d, { seed: parseInt(val("gSeed")) || 0, steps: parseInt(val("gSteps")) || 12, faces: parseInt(val("gFaces")) || 200000 });
     S.ai.default_provider = val("sDefProv") || S.ai.default_provider;
     S.ai.agents.auto_build = $("#sAutoBuild").checked;
+    S.ai.auto_resume = $("#sAutoResume").checked;
   }
   if (tab === "printer" && $("#pName")) {
     const p = S.printers.find(x => x.id === S.active_printer);
@@ -313,12 +323,15 @@ function setupTab() {
     ${agents.map(a => `<tr><td><b>${esc(a.name)}</b></td>
       <td>${a.installed ? (a.logged_in === false ? '<span class="tag warn">sign in needed</span>' : a.logged_in ? '<span class="tag ok">ready</span>' : '<span class="tag">installed</span>') : '<span class="tag">not installed</span>'}
         ${a.headless ? "" : '<span class="tag">no headless adapter</span>'}
-        ${a.last_error ? `<div class="hint bad-t" title="${esc(a.last_error.when)}">last run: ${esc(a.last_error.error)}</div>` : ""}</td>
+        ${a.last_error ? `<div class="hint bad-t" title="${esc(a.last_error.when)}">last run: ${esc(a.last_error.error)}</div>` : ""}
+        ${usageLine(a.id)}</td>
       <td>${esc(a.version || "")}</td>
       <td><details class="inst"><summary>${a.installed ? "help" : "install"}</summary><div class="instr">${esc(a.install)}${a.docs ? "\n" + esc(a.docs) : ""}</div></details></td></tr>`).join("")}</table>
     <div class="grid2" style="margin-top:10px"><label>Default chat provider</label>
       <select id="sDefProv">${["claude", "codex", "gemini", "agy", "copilot", "ollama", "mlx", "openai"].map(p => `<option ${S.ai.default_provider === p ? "selected" : ""}>${p}</option>`).join("")}</select>
-      <label>Auto-build after agent edits</label><input type="checkbox" id="sAutoBuild" ${S.ai.agents.auto_build ? "checked" : ""}></div>
+      <label>Auto-build after agent edits</label><input type="checkbox" id="sAutoBuild" ${S.ai.agents.auto_build ? "checked" : ""}>
+      <label for="sAutoResume">Auto-resume after usage limits</label><input type="checkbox" id="sAutoResume" ${S.ai.auto_resume !== false ? "checked" : ""}></div>
+    <p class="hint">When a CLI's usage window closes mid-design (for example Claude's 5-hour limit), Holosmith pauses, keeps your work and the session, tells you when the window reopens, and continues automatically at that time if auto-resume is on.</p>
     <p class="hint">Holosmith never stores or sends your agent credentials: sign in once in each CLI. <button id="sAgentsRefresh">Re-check agents</button></p>
   </fieldset>
 

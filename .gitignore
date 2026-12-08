@@ -21,3 +21,4 @@ demo/projects/*/GEMINI.md
 Thumbs.db
 demo/projects/*/out/latest.stl
 *.py.bak
+demo/data/usage_limits.json

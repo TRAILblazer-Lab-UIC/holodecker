@@ -13,7 +13,8 @@ from . import settings as S
 from . import projects as P
 from . import builder, render, export, status
 from .bus import bus, Job
-from .agents import claude_cli, codegen, base, cli_agents
+from .agents import claude_cli, codegen, base, cli_agents, limits
+from . import scheduler as SCH
 from . import references as R
 from .compute import nodes as N, hardware as HW, secrets as SEC
 import ast
@@ -29,6 +30,7 @@ VERSION = "1.0.0"
 @app.on_event("startup")
 async def _startup():
     bus.attach(asyncio.get_running_loop())
+    SCH.start()                              # auto-resume after usage caps, also across restarts
     for meta in P.list_projects():          # keep project tooling current
         try:
             P.ensure_tooling(meta["id"])
@@ -61,7 +63,22 @@ def put_settings(s: dict = Body(...)):
 
 @app.get("/api/status")
 def get_status(force: bool = False):
-    return status.all_status(force)
+    out = dict(status.all_status(force) or {})
+    out["usage"] = usage_state()
+    return out
+
+
+def usage_state():
+    st = limits.state()
+    for pid, v in st.items():
+        v["resets_label"] = limits.fmt_time(v.get("resets_at"))
+        v["blocked"] = limits.blocked(pid)
+    return st
+
+
+@app.get("/api/usage")
+def get_usage():
+    return usage_state()
 
 
 # ---- projects ------------------------------------------------------------------------
@@ -92,7 +109,20 @@ def get_project(slug: str):
     meta = _proj(slug)
     job = Job.get(slug)
     return {"meta": meta, "versions": P.versions(slug), "chat": P.chat_read(slug),
-            "busy": job.kind if job else None}
+            "busy": job.kind if job else None, "activity": job.activity() if job else None}
+
+
+@app.get("/api/projects/{slug}/activity")
+def activity(slug: str):
+    """Instant status (no AI): what is running, recent steps, pause/cap state, queue."""
+    meta = _proj(slug)
+    job = Job.get(slug)
+    pz = meta.get("paused")
+    if pz and pz.get("resumes_at"):
+        pz = {**pz, "resumes_label": limits.fmt_time(pz["resumes_at"])}
+    return {"activity": job.activity() if job else None, "paused": pz, "queue": meta.get("queue") or [],
+            "phase": meta.get("phase"), "versions": len(P.versions(slug)),
+            "last_version": (P.versions(slug) or [{}])[-1], "usage": usage_state()}
 
 
 @app.patch("/api/projects/{slug}")
@@ -169,6 +199,8 @@ def chat(slug: str, body: dict = Body(...)):
     text = (body.get("text") or "").strip()
     meta = P.get(slug)
     phase = meta["phase"]
+    if body.get("approve") and Job.get(slug):
+        _err("Still working: approve the plan when the current step finishes", 409)
     if body.get("approve"):                      # Plan approved -> first render
         phase = "render"
         P.update_meta(slug, phase=phase)
@@ -182,37 +214,62 @@ def chat(slug: str, body: dict = Body(...)):
     provider = body.get("provider") or S.load()["ai"]["default_provider"]
     model, endpoint = body.get("model") or None, body.get("endpoint") or None
     images = body.get("images") or []
+    paused = meta.get("paused") or {}
+    # busy, or waiting on this provider's usage cap: queue it (sent when the project is free)
+    if Job.get(slug) or (paused.get("reason") == "limit" and paused.get("provider") == provider
+                         and limits.blocked(provider)):
+        item = SCH.enqueue(slug, {"text": agent_text, "provider": provider, "model": model,
+                                  "endpoint": endpoint, "images": images})
+        return {"queued": True, "id": item["id"],
+                "reason": "busy" if Job.get(slug) else "limit"}
+    if paused:                                   # a new instruction supersedes the paused turn
+        P.update_meta(slug, paused=None)
+        bus.emit("paused", project=slug, paused=None)
+    queued = SCH.take_queue(slug)                # anything still queued goes along with it
+    if queued:
+        agent_text = SCH.merge_queue(queued) + "\n\n" + agent_text
+        images = [im for x in queued for im in (x.get("images") or [])] + images
     P.chat_append(slug, {"role": "user", "text": text, "provider": provider, "model": model,
                          "images": len(images), "phase": phase,
                          "more_questions": bool(body.get("more_questions"))})
-    n_before = len(P.versions(slug))
-
-    def work(job):
-        if provider == "claude":
-            claude_cli.run(slug, agent_text, images, job, model=model, phase=phase)
-        elif provider in ("ollama", "openai", "mlx"):
-            codegen.run(slug, agent_text, images, job, provider=provider, model=model,
-                        endpoint=endpoint, phase=phase)
-        elif provider in cli_agents.PROFILES:
-            cli_agents.run(provider, slug, agent_text, images, job, model=model, phase=phase)
-        else:
-            raise RuntimeError(f"unknown provider {provider}")
-        if phase == "render" and len(P.versions(slug)) > n_before:   # first render done
-            P.update_meta(slug, phase="iterate")
-            bus.emit("phase", project=slug, phase="iterate")
     try:
-        Job.start(slug, "chat", work)
+        SCH.run_chat(slug, agent_text, provider, model, endpoint, images, phase=phase)
     except RuntimeError as e:
         _err(e, 409)
     return {"started": True}
 
 
 @app.post("/api/projects/{slug}/stop")
+@app.post("/api/projects/{slug}/interrupt")
 def stop(slug: str):
+    """Interrupt the running job (like Esc in the Claude CLI): the AI session is kept."""
     job = Job.get(slug)
     if job:
         job.cancel()
     return {"stopped": bool(job)}
+
+
+@app.post("/api/projects/{slug}/resume")
+def resume_ep(slug: str):
+    _proj(slug)
+    try:
+        SCH.resume(slug)
+    except RuntimeError as e:
+        _err(e, 409)
+    return {"started": True}
+
+
+@app.delete("/api/projects/{slug}/paused")
+def cancel_pause(slug: str):
+    _proj(slug)
+    SCH.cancel_pause(slug)
+    return {"ok": True}
+
+
+@app.delete("/api/projects/{slug}/queue/{qid}")
+def unqueue(slug: str, qid: str):
+    _proj(slug)
+    return {"queue": SCH.remove_queued(slug, qid)}
 
 
 @app.post("/api/projects/{slug}/reset_session")
@@ -391,6 +448,60 @@ def compare_ep(slug: str, body: dict = Body(default={})):
     bus.emit("compare", project=slug, **{k: v for k, v in res.items() if k != "file"},
              url=f"/api/projects/{slug}/file/out/compare/{os.path.basename(res['file'])}")
     return res
+
+
+@app.get("/api/projects/{slug}/parts")
+def parts_list(slug: str, version: int = 0):
+    """Per-colour parts of a version for the viewer's paint preview (null when none built)."""
+    _proj(slug)
+    info = export.parts_info(slug, version or None)
+    if not info:
+        return {"parts": None}
+    v = info["version"]
+    return {"version": v, "parts": [{**p, "url": f"/api/projects/{slug}/partfile/{v}/{p['file']}"}
+                                    for p in info["parts"]]}
+
+
+@app.get("/api/projects/{slug}/partfile/{version}/{fname}")
+def part_file(slug: str, version: int, fname: str):
+    _proj(slug)
+    p = P._p(slug, "out", "parts", f"v{int(version):02d}", os.path.basename(fname))
+    if not p.endswith(".stl") or not os.path.exists(p):
+        _err("not found", 404)
+    return FileResponse(p, headers={"Cache-Control": "no-store"})
+
+
+@app.put("/api/projects/{slug}/part_colors")
+def put_part_colors(slug: str, body: dict = Body(...)):
+    _proj(slug)
+    cols = {str(k)[:80]: v for k, v in (body.get("colors") or {}).items()
+            if isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v)}
+    return {"part_colors": P.update_meta(slug, part_colors=cols)["part_colors"]}
+
+
+@app.post("/api/projects/{slug}/resize")
+def resize(slug: str, body: dict = Body(...)):
+    """Quick resize without the AI: scale the shown version by k into a new version."""
+    _proj(slug)
+    try:
+        k = float(body.get("k"))
+    except (TypeError, ValueError):
+        _err("k (scale factor) required")
+    version = int(body.get("version") or 0) or None
+    try:
+        Job.start(slug, "build", lambda job: builder.run_resize(slug, k, version, job))
+    except RuntimeError as e:
+        _err(e, 409)
+    return {"started": True}
+
+
+@app.post("/api/projects/{slug}/unlock_height")
+def unlock_height(slug: str):
+    """Let the model's own PRINT_HEIGHT / the printer default decide the size again."""
+    meta = _proj(slug)
+    b = dict(meta.get("build") or {})
+    b.pop("height_locked", None)
+    return P.update_meta(slug, build=b)
 
 
 @app.get("/api/projects/{slug}/file/out/{sub}/{fname}")

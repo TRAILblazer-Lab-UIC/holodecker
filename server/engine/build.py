@@ -145,7 +145,7 @@ def taubin(verts, faces, iters=12, lam=0.5, mu=-0.53, pinned=None):
 
 
 def build(project_dir, res=0.15, height=None, max_faces=900_000, fit_volume=None,
-          note="", smooth_iters=12, draft=False):
+          note="", smooth_iters=12, draft=False, force_height=False):
     from skimage.measure import marching_cubes
     import trimesh
     import fast_simplification
@@ -154,9 +154,10 @@ def build(project_dir, res=0.15, height=None, max_faces=900_000, fit_volume=None
     progress(0.0, "loading")
     mod = load_project_module(project_dir)
     model = flat_bottom(mod.build_model())
-    height = getattr(mod, "PRINT_HEIGHT", None) or height   # model may pin its own print height
-    if getattr(mod, "KEEP_SCALE", False):                    # design mm are final mm (reliefs)
-        height = None
+    if not force_height:                                     # the user's resize wins over the model
+        height = getattr(mod, "PRINT_HEIGHT", None) or height   # model may pin its own print height
+        if getattr(mod, "KEEP_SCALE", False):                    # design mm are final mm (reliefs)
+            height = None
     bbox = getattr(mod, "BBOX", None)
     if bbox is None:
         progress(0.01, "bounding")
@@ -215,6 +216,17 @@ def build(project_dir, res=0.15, height=None, max_faces=900_000, fit_volume=None
     face = (np.array(face_design) * scale + shift).round(2).tolist() if face_design else None
 
     progress(0.97, "exporting")
+    info = write_version(project_dir, mesh, dict(
+        note=note, draft=bool(draft), res=res, scale=round(float(scale), 6),
+        fit_shrunk=fit_scale < 1.0, face_target=face, shift=[round(float(x), 6) for x in shift],
+        design_bbox=[[float(x) for x in bbox[0]], [float(x) for x in bbox[1]]],
+        seconds=round(time.time() - t0, 1)))
+    progress(1.0, "done")
+    return info
+
+
+def write_version(project_dir, mesh, fields):
+    """Export `mesh` as the next version (out/vNN.stl + latest.stl) and append versions.json."""
     out = os.path.join(project_dir, "out")
     os.makedirs(out, exist_ok=True)
     vf = os.path.join(out, "versions.json")
@@ -223,17 +235,57 @@ def build(project_dir, res=0.15, height=None, max_faces=900_000, fit_volume=None
     name = f"v{ver:02d}.stl"
     mesh.export(os.path.join(out, name))
     mesh.export(os.path.join(out, "latest.stl"))
-    info = dict(version=ver, file=name, note=note, draft=bool(draft), res=res,
-                tris=int(len(mesh.faces)),
+    info = dict(version=ver, file=name, tris=int(len(mesh.faces)),
                 size_mm=[round(float(x), 1) for x in mesh.extents],
                 watertight=bool(mesh.is_watertight),
-                volume_cm3=round(float(mesh.volume) / 1000, 2), scale=round(float(scale), 4),
-                fit_shrunk=fit_scale < 1.0, face_target=face, shift=[round(float(x), 4) for x in shift],
-                design_bbox=[[float(x) for x in bbox[0]], [float(x) for x in bbox[1]]],
-                seconds=round(time.time() - t0, 1), built=time.strftime("%Y-%m-%d %H:%M"))
+                volume_cm3=round(float(mesh.volume) / 1000, 2),
+                built=time.strftime("%Y-%m-%d %H:%M"), **fields)
     versions.append(info)
-    json.dump(versions, open(vf, "w"), indent=2)
-    progress(1.0, "done")
+    with open(vf, "w") as f:
+        json.dump(versions, f, indent=2)
+    return info
+
+
+def resize_version(project_dir, k, version=None, note=None):
+    """Uniformly scale an existing version by k into a new version (no re-meshing, ~1 s).
+
+    scale/shift/face_target are scaled too, so per-colour parts and later steps stay consistent;
+    existing per-colour parts of the source version are scaled into the new version's folder.
+    """
+    import shutil
+    import trimesh
+    out = os.path.join(project_dir, "out")
+    with open(os.path.join(out, "versions.json")) as f:
+        vers = json.load(f)
+    v = next((x for x in vers if x["version"] == version), vers[-1]) if version else vers[-1]
+    mesh = trimesh.load(os.path.join(out, v["file"]), force="mesh")
+    mesh.apply_scale(float(k))
+    b = mesh.bounds                                # re-centre on the plate, flat on z=0
+    mesh.apply_translation([-(b[0][0] + b[1][0]) / 2, -(b[0][1] + b[1][1]) / 2, -b[0][2]])
+    sh = v.get("shift") or [0, 0, 0]
+    fields = {key: v.get(key) for key in ("res", "design_bbox", "draft") if key in v}
+    fields.update(
+        note=note or f"resize x{k:.3f} -> H {mesh.extents[2]:.1f} mm (from v{v['version']})",
+        scale=round(float(v.get("scale", 1.0)) * k, 6), shift=[round(float(x) * k, 6) for x in sh],
+        face_target=[round(float(x) * k, 2) for x in v["face_target"]] if v.get("face_target") else None,
+        fit_shrunk=False, resized_from=v["version"], seconds=0)
+    info = write_version(project_dir, mesh, fields)
+    src = os.path.join(out, "parts", f"v{v['version']:02d}", "parts.json")
+    if os.path.exists(src):                        # carry per-colour parts along
+        with open(src, encoding="utf-8") as f:
+            pj = json.load(f)
+        od = os.path.join(out, "parts", f"v{info['version']:02d}")
+        os.makedirs(od, exist_ok=True)
+        parts = []
+        for prt in pj.get("parts", []):
+            m = trimesh.load(os.path.join(os.path.dirname(src), prt["file"]), force="mesh")
+            m.apply_scale(float(k))
+            m.export(os.path.join(od, prt["file"]))
+            parts.append({**prt, "tris": int(len(m.faces)), "z_min": round(float(m.bounds[0][2]), 3),
+                          "z_max": round(float(m.bounds[1][2]), 3)})
+        with open(os.path.join(od, "parts.json"), "w", encoding="utf-8") as f:
+            json.dump({"version": info["version"], "parts": parts}, f, indent=2)
+        info["parts"] = len(parts)
     return info
 
 
@@ -303,6 +355,7 @@ def main():
     ap.add_argument("--smooth", type=int, default=12)
     ap.add_argument("--note", default="")
     ap.add_argument("--draft", action="store_true")
+    ap.add_argument("--force-height", action="store_true", help="--height overrides PRINT_HEIGHT/KEEP_SCALE")
     ap.add_argument("--parts", type=int, default=None, help="mesh per-material parts of version N (0 = latest)")
     ap.add_argument("--part-faces", type=int, default=120_000, help="max triangles per part")
     a = ap.parse_args()
@@ -311,7 +364,8 @@ def main():
         print("RESULT " + json.dumps(info), flush=True)
         return
     fv = [float(x) for x in a.fit_volume.split(",")] if a.fit_volume else None
-    info = build(os.path.abspath(a.project), a.res, a.height, a.faces, fv, a.note, a.smooth, a.draft)
+    info = build(os.path.abspath(a.project), a.res, a.height, a.faces, fv, a.note, a.smooth, a.draft,
+                 force_height=a.force_height)
     print("RESULT " + json.dumps(info), flush=True)
 
 

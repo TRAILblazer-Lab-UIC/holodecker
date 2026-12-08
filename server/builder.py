@@ -29,6 +29,8 @@ def build_args(slug, draft=False, note=""):
             "--note", note or ""]
     if height:
         args += ["--height", str(height)]
+        if b.get("height_locked"):           # set by the quick resize: wins over the model's PRINT_HEIGHT
+            args.append("--force-height")
     if draft:
         args.append("--draft")
     return args
@@ -95,3 +97,38 @@ def run_parts(slug, job=None):
     if not result:
         raise BuildError("\n".join(log)[-4000:])
     return result
+
+
+def _engine():
+    """server/engine/build.py as a module (loaded by path: the name `build` clashes with PyPI's)."""
+    import importlib.util
+    mod = sys.modules.get("holosmith_engine_build")
+    if not mod:
+        spec = importlib.util.spec_from_file_location("holosmith_engine_build", ENGINE)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules["holosmith_engine_build"] = mod
+        spec.loader.exec_module(mod)
+    return mod
+
+
+def run_resize(slug, k, version=None, job=None):
+    """Quick uniform resize (no LLM, no re-meshing): new version + locked project height."""
+    engine = _engine()
+    k = float(k)
+    if not (0.05 <= k <= 20):
+        raise BuildError("scale factor out of range (0.05-20)")
+    bus.emit("build", project=slug, state="start", draft=False, stage="resizing")
+    bus.emit("build", project=slug, state="progress", frac=0.3, stage="scaling mesh", draft=False)
+    try:
+        info = engine.resize_version(P._p(slug), k, version)
+    except Exception as e:  # noqa: BLE001
+        bus.emit("build", project=slug, state="error", error=str(e))
+        raise BuildError(str(e)) from e
+    if job:
+        job.check()
+    b = dict(P.get(slug).get("build") or {})
+    b.update(height=info["size_mm"][2], height_locked=True)
+    P.update_meta(slug, build=b)
+    bus.emit("build", project=slug, state="done", info=info)
+    bus.emit("version", project=slug, version=info["version"])
+    return info

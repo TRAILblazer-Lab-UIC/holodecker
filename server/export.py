@@ -94,6 +94,12 @@ def parts_info(slug, version=None):
     with open(p, encoding="utf-8") as f:
         d = _json.load(f)
     d["dir"] = _os.path.dirname(p)
+    chosen = P.get(slug).get("part_colors") or {}      # paint colours picked in the viewer
+    for prt in d.get("parts", []):
+        prt["model_color"] = prt["color"]
+        c = chosen.get(prt["name"])
+        if isinstance(c, str) and len(c) == 7 and c.startswith("#"):
+            prt["color"] = c
     return d
 
 

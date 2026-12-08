@@ -91,6 +91,12 @@ Google moved free individual accounts from Gemini CLI to Antigravity. Use the **
 **Do conversations continue between sessions?**
 Yes. Agent sessions resume per project. If one can't be resumed (e.g. a project imported from another computer), Holosmith starts a fresh session seeded with `NOTES.md` and recent chat.
 
+**What happens when I hit a usage limit (e.g. Claude's 5-hour window)?**
+Holosmith pauses the design, keeps the partial reply and the AI session, and shows when the window resets, with a countdown. It also notes this in the chat and sends a desktop notification if allowed. When the window reopens it **continues automatically** and tells you, even if the app was restarted in between. You can **Resume now**, **Cancel auto-resume**, or switch to another provider to keep working. Turn auto-resume off in **Settings › Setup**.
+
+**Can I stop the AI mid-step or tell it something while it works?**
+Yes. **Esc** or **Interrupt** stops the step but keeps the session; then press **Continue ›** or type a new instruction. While it's busy, anything you send is **queued** and delivered when it's free. Type `status` for an instant progress report that doesn't use the AI.
+
 **Which agent gives the best results?**
 Strong coding agents (Claude Code, Codex) are best for complex figures. For image projects, a **vision-capable** model matters most. Antigravity worked well in our tests. Locally, `qwen3.6:35b` has vision and codes well.
 

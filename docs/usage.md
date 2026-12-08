@@ -113,6 +113,20 @@ Ask for changes in plain language. Each build becomes a new version.
 - Paste or drag **reference images** into the message box (**Image** button) to show what you mean.
 - If the AI can't run commands (some agents), Holosmith builds automatically after it edits the model.
 
+### While the AI is working
+- **Busy light.** The viewer edge and the header line glow while something runs: **cyan** = the AI is thinking, **amber** = Python is building or rendering, **violet** = paused on a usage limit. A strip under the chat header names the step, the elapsed time and the last tool step.
+- **Status.** Click **Status**, or type `status` (or `?`) and press Enter, for an instant summary: elapsed time, recent steps, build progress, limits and queued messages. Holosmith answers this itself, without asking the AI.
+- **Queue a message.** While the AI is busy, **Send** becomes **Queue**. Your message waits above the box (remove it with ✕) and goes to the AI as soon as the current step finishes. Several queued notes go as one turn.
+- **Interrupt.** Press **Interrupt** or **Esc**, as in the Claude CLI. The current step stops, the partial reply is kept, and so is the AI session. Then press **Continue ›**, or type a new instruction to change direction.
+
+### When a usage limit is reached
+CLI plans have usage windows; Claude's 5-hour limit is one example. When a window closes mid-design:
+1. Holosmith pauses the turn and saves the partial reply. The AI session is kept too.
+2. A violet banner says which limit was hit and when it resets, with a live countdown. A note also goes into the chat, so you'll see what happened if you were away. If you allowed notifications, you also get a desktop notification.
+3. When the window reopens, Holosmith **resumes automatically** and tells you in the chat. This works even if the app was closed in between: it resumes at the next launch.
+4. **Resume now** retries straight away. **Cancel auto-resume** waits for you. You can also pick another provider (for example a local model) and keep going.
+5. Messages you send to the capped provider are queued and go along with the resume. Turn auto-resume off in **Settings › Setup**.
+
 ---
 
 ## 6. Inspect the model in the viewer
@@ -136,11 +150,18 @@ Ask for changes in plain language. Each build becomes a new version.
 **Toggles** (yellow = on):
 - **Rotate:** turntable spin.
 - **Wire:** wireframe.
-- **Paint:** a glossy painted look.
+- **Paint:** a glossy painted look. **🎨** opens the paint colours: 10 basic swatches plus a colour wheel. If the model has per-colour parts, each part is listed: select one, then pick its colour. Part colours are also used by the 3MF colour export.
 - **Plate:** the printer's build plate and volume box. The box turns **red** if the model doesn't fit.
+- **Rulers** (off by default): tick marks along the plate's front and left edges, plus an upright one for height. **mm / in** switches the ruler and size units.
 - **Overhangs** (①): faces that need support (steeper than the printer's max overhang) are shown **red**.
 
 <p align="center"><img src="images/09-overhangs.png" alt="Overhang highlight" width="900"></p>
+
+### Quick resize (no AI)
+1. In the info panel, type a new **W**, **D** or **H**. The other two follow, because proportions are always locked (🔒). The hint shows the scale factor and whether the model still fits your printer.
+2. Press **Apply size** (or Enter). Within seconds a new version appears at that size, with any per-colour parts scaled too. Nothing is sent to the AI.
+3. The new height is **locked** for later builds, so the AI's next build keeps it. **Unlock** gives control back to the model and printer defaults.
+4. **Rebuild at full detail** re-meshes from the model code at the new size. It's worth doing after a big scale-up, because a quick resize stretches the existing mesh.
 
 ---
 
@@ -290,6 +311,6 @@ Image templates (and any model that defines `PARAMS`) can be tuned without the A
 | ← → ↑ ↓ | orbit / tilt the model (when the viewer area has focus) |
 | + / − | zoom |
 | R | reset view (Iso) |
-| Esc | close the open dialog |
+| Esc | close the open dialog; otherwise interrupt the running AI step |
 | Tab / Shift+Tab | move between controls (stays inside open dialogs) |
 | ← → on the splitter | resize the chat panel |

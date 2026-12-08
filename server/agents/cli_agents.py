@@ -22,7 +22,8 @@ import time
 from .. import settings as S
 from .. import projects as P
 from .. import builder
-from ..bus import bus
+from ..bus import bus, Interrupted
+from . import limits
 from .base import system_prompt, save_attachments, phase_prompt, recent_versions_line, project_context
 
 NO_WINDOW = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
@@ -318,7 +319,7 @@ def run(pid, slug, text, images, job, model=None, phase="iterate", extra_context
             p.stdin.close()
         err = []
         threading.Thread(target=lambda: err.extend(p.stderr), daemon=True).start()
-        st = {"text": "", "final": None, "session": None, "plain": []}
+        st = {"text": "", "final": None, "session": None, "plain": [], "error": None, "limit": None}
         seen = set()
         for line in p.stdout:
             s = line.strip()
@@ -334,6 +335,17 @@ def run(pid, slug, text, images, job, model=None, phase="iterate", extra_context
                 bus.emit("chat_delta", project=slug, text=line)
                 continue
             ev = _normalize(ev)
+            notice = limits.from_event(pid, ev)
+            if notice:
+                if notice["kind"] == "rejected":
+                    st["limit"] = notice
+                bus.emit("usage", project=slug, **notice)
+            et = ev.get("type", "")
+            if et in ("error", "turn.failed", "stream_error") or (et == "result" and (ev.get("is_error") or ev.get("status") == "ERROR")):
+                e = ev.get("error")
+                st["error"] = (e.get("message") if isinstance(e, dict) else e) or ev.get("message") or ev.get("result") or et
+                if et == "result":
+                    continue
             sid = _session_from(ev)
             if sid:
                 st["session"] = sid
@@ -353,20 +365,33 @@ def run(pid, slug, text, images, job, model=None, phase="iterate", extra_context
         job.procs.remove(p)
         st["rc"] = p.returncode
         st["err"] = "".join(err)[-1500:]
+        if not job.cancelled and (st["error"] or st["rc"] not in (0, None)):
+            blob = "\n".join(filter(None, [str(st["error"] or ""), st["err"], "".join(st["plain"][-20:])]))
+            hit = limits.detect(pid, blob)
+            if hit or st["limit"]:
+                st["limit"] = {**(st["limit"] or {}), **{k: v for k, v in (hit or {}).items() if v}}
         return st
 
     st = attempt(c)
-    if c["session"] and st["rc"] not in (0, None) and not st["text"] and not job.cancelled:
+    if c["session"] and st["rc"] not in (0, None) and not st["text"] and not job.cancelled and not st["limit"]:
         bus.emit("chat_tool", project=slug, text="(previous session unavailable; starting a new one)")
         c["session"] = None
         st = attempt(c)
-    job.check()
     if st["session"]:
         sessions[pid] = st["session"]
         P.update_meta(slug, agent_sessions=sessions)
-    elif pid == "gemini" and st["rc"] == 0:
+    elif pid == "gemini" and (st["rc"] == 0 or job.cancelled or st["limit"]):
         sessions[pid] = "latest"                      # gemini resumes the project's latest session
         P.update_meta(slug, agent_sessions=sessions)
+    if job.cancelled:
+        e = Interrupted("interrupted by user")
+        e.partial, e.provider = st["text"], pid
+        raise e
+    if st["limit"]:
+        limits.record_hit(pid, st["limit"])
+        raise limits.LimitHit(pid, st["limit"], partial=st["text"], session=st["session"])
+    if limits.blocked(pid):
+        limits.clear(pid)
     if st["rc"] not in (0, None) and not st["text"]:
         msg = (st["err"] or "no output").strip()
         record_error(pid, msg.splitlines()[-1] if msg else msg)

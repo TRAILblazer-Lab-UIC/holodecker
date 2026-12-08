@@ -2,6 +2,8 @@
 import { Viewer } from "/viewer.js";
 import { openSettings } from "/settings.js";
 import * as Refs from "/references.js";
+import * as Session from "/session.js";
+import * as Tools from "/tools.js";
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -79,9 +81,12 @@ async function openProject(id, { keepView = false } = {}) {
   setPhase(d.meta.phase || (d.versions.length ? "iterate" : "plan"), false);
   $("#projSelect").value = id;
   $("#chatTitle").textContent = d.meta.title;
-  document.title = `${st.demo ? "[Demo] " : ""}${d.meta.title} · Holosmith`;
+  st.baseTitle = `${st.demo ? "[Demo] " : ""}${d.meta.title} · Holosmith`;
+  document.title = st.baseTitle;
   renderVersions();
   renderChat();
+  Tools.onProjectOpen();
+  Session.setProject(d);
   setBusy(d.busy);
   Refs.onProjectOpen();
   const latest = st.versions[st.versions.length - 1];
@@ -103,7 +108,7 @@ function fillInfo(v, loaded) {
   $("#iPrinter").textContent = pr ? `${pr.name} (${pr.volume.join("×")})` : "–";
   if (!v) { ["#iSize", "#iFit", "#iWt", "#iTris"].forEach(s => $(s).textContent = "–"); $("#iNote").textContent = ""; return; }
   const s = loaded ? loaded.size : null;
-  $("#iSize").textContent = s ? `${s.x.toFixed(1)} × ${s.y.toFixed(1)} × ${s.z.toFixed(1)} mm` : v.size_mm.join(" × ");
+  $("#iSize").textContent = Tools.fmtSize(s ? [s.x, s.y, s.z] : v.size_mm);
   $("#iFit").textContent = viewer.fits ? "yes" : "NO"; $("#iFit").className = viewer.fits ? "ok-t" : "bad-t";
   $("#iWt").textContent = v.watertight ? "yes" : "NO"; $("#iWt").className = v.watertight ? "ok-t" : "bad-t";
   $("#iTris").textContent = (v.tris || 0).toLocaleString();
@@ -118,13 +123,14 @@ async function showVersion(num, keepView = false) {
   const loaded = await viewer.load(`/api/projects/${st.cur}/stl/${v.file}?t=${Date.now()}`);
   $("#empty").classList.add("hidden");
   fillInfo(v, loaded);
+  Tools.onVersionShown(v);
   if (first || !keepView) viewer.setView("iso");
 }
 
 // ---------------------------------------------------------------- chat
 function msgEl(m) {
   const div = document.createElement("div");
-  div.className = `msg ${m.role}`;
+  div.className = `msg ${m.role}${m.kind ? " " + m.kind : ""}${m.queued ? " queued" : ""}`;
   if (m.role === "user") {
     div.textContent = m.text;
     if (m.images) div.insertAdjacentHTML("beforeend", `<div class="hint">📎 ${m.images} image(s)</div>`);
@@ -200,12 +206,23 @@ async function send({ approve = false } = {}) {
   const answers = st.phase === "plan" && st.collectAnswers ? st.collectAnswers() : "";
   if (answers) text = `My answers:\n${answers}` + (text ? `\n\nAlso: ${text}` : "");
   if ((!text && !approve) || !st.cur) return;
-  if (st.busy) return toast("Still working; press Stop to cancel.", true);
+  if (!approve && /^(status|\?|\/status)$/i.test(text)) { $("#input").value = ""; return Session.statusCard(); }
+  Session.askNotify();
+  if (approve && st.busy) return toast("Still working: approve the plan when the current step finishes.", true);
+  const willQueue = !!st.busy || (Session.session.paused?.reason === "limit" && Session.session.paused.provider === $("#provSel").value.split("|")[0]);
   const [provider, endpoint] = $("#provSel").value.split("|");
   const model = $("#modelSel").value || null;
   const images = st.images.slice();
   const more_questions = st.phase === "plan" && $("#moreQ").checked && !approve;
   $("#input").value = ""; st.images = []; renderThumbs(); st.collectAnswers = null;
+  if (willQueue) {                        // AI busy (or waiting on its cap): the server queues it
+    try {
+      const r = await api(`/api/projects/${st.cur}/chat`, { method: "POST", body: { text, provider, endpoint, model, images, more_questions } });
+      if (r.queued) toast(r.reason === "limit" ? "Queued: sent when the AI resumes" : "Queued: sent to the AI as soon as it's free");
+      else { $("#moreQ").checked = false; setBusy("chat"); }
+    } catch (e) { toast(e.message, true); }
+    return;
+  }
   const shown = approve ? (text ? text + "\n\n" : "") + "✅ Plan approved: render it." : text + (more_questions ? "\n\n(ask me more questions)" : "");
   st.chat.push({ role: "user", text: shown, images: images.length });
   $("#msgs").appendChild(msgEl(st.chat[st.chat.length - 1]));
@@ -245,7 +262,10 @@ function setPhase(phase, rerender = true) {
 function setBusy(kind) {
   st.busy = kind;
   $("#btnStop").classList.toggle("hidden", !kind);
-  $("#btnSend").disabled = !!kind; $("#btnBuild").disabled = !!kind; $("#btnApprove").disabled = !!kind;
+  $("#btnSend").textContent = kind ? "Queue" : "Send";
+  $("#btnSend").title = kind ? "The AI is busy: your message waits and is sent when it's free. Type “status” for an instant update." : "";
+  $("#btnBuild").disabled = !!kind; $("#btnApprove").disabled = !!kind;
+  Tools.onBusyChange();
   renderChips();
 }
 
@@ -330,10 +350,12 @@ function renderChips() {
   const s = st.status, chips = [];
   if (s) {
     const c = s.claude;
-    chips.push(`<button type="button" class="chip" data-chip="claude" title="${esc(c.path || "claude not found")}"><span class="dot ${c.connected ? "ok" : "bad"}" aria-hidden="true"></span>Claude <b>${c.connected ? esc(c.version || "ok") : (!c.installed ? "missing" : c.error ? "check failed" : "not logged in")}</b></button>`);
+    const cu = Session.usageBadge("claude");
+    chips.push(`<button type="button" class="chip" data-chip="claude" title="${esc(cu?.title || c.path || "claude not found")}"><span class="dot ${cu?.cls === "pause" ? "pause" : c.connected ? (cu?.cls === "warn" ? "warn" : "ok") : "bad"}" aria-hidden="true"></span>Claude <b>${cu ? esc(cu.text) : c.connected ? esc(c.version || "ok") : (!c.installed ? "missing" : c.error ? "check failed" : "not logged in")}</b></button>`);
     for (const a of (s.agents || [])) {
       if (a.id === "claude" || !a.installed) continue;
-      chips.push(`<button type="button" class="chip" data-chip="setup" title="${esc(a.path || "")}"><span class="dot ${a.logged_in === false ? "warn" : "ok"}" aria-hidden="true"></span>${esc(a.name.replace(" CLI", ""))} <b>${a.logged_in === false ? "sign in" : esc((a.version || "").split(" ").pop())}</b></button>`);
+      const au = Session.usageBadge(a.id);
+      chips.push(`<button type="button" class="chip" data-chip="setup" title="${esc(au?.title || a.path || "")}"><span class="dot ${au?.cls === "pause" ? "pause" : a.logged_in === false || au?.cls === "warn" ? "warn" : "ok"}" aria-hidden="true"></span>${esc(a.name.replace(" CLI", ""))} <b>${au ? esc(au.text) : a.logged_in === false ? "sign in" : esc((a.version || "").split(" ").pop())}</b></button>`);
     }
     for (const n of (s.nodes || [])) {
       const g = n.info?.gen3d?.find(b => b.available);
@@ -345,7 +367,8 @@ function renderChips() {
       chips.push(`<button type="button" class="chip" data-chip="ollama" title="${esc(e.active_url || e.url)} ${esc(e.error || "")}"><span class="dot ${e.online ? (ld ? "ok" : "warn") : "bad"}" aria-hidden="true"></span>${esc(e.name)} <b>${e.online ? (ld ? esc(ld) : `${e.latency_ms}ms idle`) : "offline"}</b></button>`);
     }
   }
-  if (st.busy) chips.push(`<span class="chip" role="status"><span class="dot busy" aria-hidden="true"></span><b>${st.busy === "chat" ? "AI working" : "building"}</b></span>`);
+  if (st.busy) chips.push(`<span class="chip busy-chip"><span class="dot" aria-hidden="true"></span><b>${document.body.classList.contains("busy-build") ? "building" : "AI working"}</b></span>`);
+  else if (Session.session.paused?.reason === "limit") chips.push(`<span class="chip busy-chip"><span class="dot pause" aria-hidden="true"></span><b>paused · usage cap</b></span>`);
   $("#chips").innerHTML = chips.join("");
   $$("#chips [data-chip]").forEach(el => el.onclick = () => openSettings({ claude: "setup", setup: "setup", ollama: "ollama" }[el.dataset.chip] || "setup"));
 }
@@ -362,7 +385,12 @@ function handle(ev) {
   if (ev.type === "pull") { window.dispatchEvent(new CustomEvent("hs-pull", { detail: ev })); return; }
   if (ev.project && ev.project !== st.cur) return;
   Refs.onEvent(ev);
+  Session.onEvent(ev);
   switch (ev.type) {
+    case "chat_system": case "chat_reload": case "paused":
+      if (!st.live) api(`/api/projects/${st.cur}`).then(d => { st.chat = d.chat; st.meta = d.meta; renderChat(); });
+      break;
+    case "usage": refreshStatus(); break;
     case "chat_meta": { const L = liveBubble(); if (ev.model) L.el.querySelector(".who").textContent = `${ev.provider === "claude" ? "Claude" : ev.provider} · ${ev.model}`; break; }
     case "chat_delta": liveBubble().text += ev.text; scheduleLive(); break;
     case "chat_thinking": liveBubble().thinking += ev.text; scheduleLive(); break;
@@ -373,7 +401,16 @@ function handle(ev) {
       if (ev.type === "chat_error") toast(ev.error, true);
       break;
     }
-    case "job": if (ev.state === "start") setBusy(ev.kind); else setBusy(null); break;
+    case "job":
+      if (ev.state === "start") { setBusy(ev.kind); break; }
+      setBusy(null);
+      if (ev.state === "interrupted" || ev.state === "paused") {     // no chat_done for these
+        if (st.live) st.live.el.remove(); st.live = null;
+        api(`/api/projects/${st.cur}`).then(d => { st.chat = d.chat; st.meta = d.meta; renderChat(); });
+        if (ev.state === "paused") refreshStatus();
+      }
+      api(`/api/projects/${st.cur}`).then(d => { st.meta = d.meta; Tools.onBusyChange(); }).catch(() => {});
+      break;
     case "phase": setPhase(ev.phase); break;
     case "build": {
       const bb = $("#buildbar");
@@ -598,7 +635,11 @@ $("#projSelect").onchange = e => openProject(e.target.value);
 $("#verSelect").onchange = e => showVersion(e.target.value, true);
 $("#cmpSelect").onchange = e => viewer.compare(e.target.value ? `/api/projects/${st.cur}/stl/${st.versions.find(v => v.version === +e.target.value).file}` : null);
 $("#btnBuild").onclick = async () => { try { await api(`/api/projects/${st.cur}/build`, { method: "POST", body: { note: "manual rebuild" } }); } catch (e) { toast(e.message, true); } };
-$("#btnStop").onclick = () => api(`/api/projects/${st.cur}/stop`, { method: "POST" });
+$("#btnStop").onclick = () => Session.interrupt();
+Session.wire();
+Tools.init(viewer);
+st.onSessionRender = () => renderChips();
+st.onUnitChange = () => { const v = st.versions.find(x => x.version === st.viewVer); if (v) fillInfo(v, viewer.mesh ? { size: viewer.size } : null); };
 $("#btnSend").onclick = () => send();
 $("#btnApprove").onclick = () => send({ approve: true });
 $("#btnSettings").onclick = () => openSettings();

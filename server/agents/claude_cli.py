@@ -14,7 +14,8 @@ import time
 
 from .. import settings as S
 from .. import projects as P
-from ..bus import bus
+from ..bus import bus, Interrupted
+from . import limits
 from ..status import claude_exe
 from .base import system_prompt, save_attachments, recent_versions_line, phase_prompt, project_context
 
@@ -94,7 +95,7 @@ def run(slug, text, images, job, model=None, phase="iterate"):
         err_lines = []
         threading.Thread(target=lambda: err_lines.extend(p.stderr), daemon=True).start()
 
-        state = {"text": "", "session": None, "result": None, "cost": None, "error": None}
+        state = {"text": "", "session": None, "result": None, "cost": None, "error": None, "limit": None}
         vers_before = len(P.versions(slug))
         stop_poll = threading.Event()
 
@@ -116,6 +117,11 @@ def run(slug, text, images, job, model=None, phase="iterate"):
             except json.JSONDecodeError:
                 continue
             t = ev.get("type")
+            notice = limits.from_event("claude", ev)
+            if notice:
+                if notice["kind"] == "rejected":
+                    state["limit"] = notice
+                bus.emit("usage", project=slug, **notice)
             if t == "system" and ev.get("subtype") == "init":
                 state["session"] = ev.get("session_id")
                 bus.emit("chat_meta", project=slug, provider="claude", model=ev.get("model"),
@@ -145,17 +151,30 @@ def run(slug, text, images, job, model=None, phase="iterate"):
         job.procs.remove(p)
         if not state["error"] and p.returncode not in (0, None) and not state["text"]:
             state["error"] = "".join(err_lines)[-1500:] or f"claude exited {p.returncode}"
+        if not job.cancelled and (state["error"] or p.returncode not in (0, None)):
+            blob = "\n".join(filter(None, [state["error"], state["result"], "".join(err_lines)[-1500:]]))
+            hit = limits.detect("claude", blob)
+            if hit or state["limit"]:
+                state["limit"] = {**(state["limit"] or {}), **{k: v for k, v in (hit or {}).items() if v}}
         return state
 
     resume = meta.get("claude_session")
     st = attempt(resume, prompt)
-    if resume and st["error"] and not st["text"] and not job.cancelled:
+    if resume and st["error"] and not st["text"] and not job.cancelled and not st["limit"]:
         # session not resumable (other machine/folder or expired): start fresh with seeded context
         bus.emit("chat_tool", project=slug, text="(previous Claude session unavailable; starting a new one)")
         st = attempt(None, _seed_context(slug) + prompt)
-    job.check()
     if st["session"]:
         P.update_meta(slug, claude_session=st["session"])
+    if job.cancelled:
+        e = Interrupted("interrupted by user")
+        e.partial, e.provider = st["text"], "claude"
+        raise e
+    if st["limit"]:
+        limits.record_hit("claude", st["limit"])
+        raise limits.LimitHit("claude", st["limit"], partial=st["text"], session=st["session"])
+    if limits.blocked("claude"):           # a successful run means the window is open again
+        limits.clear("claude")
     if st["error"] and not st["text"]:
         raise RuntimeError(f"Claude: {st['error']}")
     final = st["text"] or st["result"] or ""

@@ -51,7 +51,8 @@ For an end-to-end walkthrough see the [Usage guide](usage.md). All screenshots u
 **Steps**
 1. **Orbit:** left-drag (or ← →). **Tilt:** drag up/down (↑ ↓). **Zoom:** wheel (+/−). **Pan:** right-drag. **Reset:** R.
 2. Click a preset: **Front, Back, Left, Right, Top, Iso, Face**.
-3. Toggle **Rotate** (turntable), **Wire** (wireframe), **Paint** (glossy look), **Overhangs** (red = needs support), **Plate** (build plate + volume box; red box = doesn't fit).
+3. Toggle **Rotate** (turntable), **Wire** (wireframe), **Paint** (glossy look; **🎨** picks the colour, per part on multi-colour models), **Overhangs** (red = needs support), **Plate** (build plate + volume box; red box = doesn't fit), **Rulers** (mm or inches, off by default).
+4. **Quick resize:** type one of W / D / H in the info panel. The model scales proportionally into a new version in about a second, without the AI, and the height stays locked for later builds.
 
 <p align="center"><img src="images/anim-ptz.gif" alt="Viewer controls" width="820"></p>
 <p align="center"><img src="images/09-overhangs.png" alt="Overhangs" width="900"></p>
@@ -59,6 +60,17 @@ For an end-to-end walkthrough see the [Usage guide](usage.md). All screenshots u
 **Tips**
 - The info panel shows size, printer fit, watertightness and triangle count for the version on screen.
 - **Overhangs** uses your printer profile's max overhang angle (default 45°).
+
+---
+
+## 2b. Busy light, status, queue, interrupt and usage limits
+**What it's for.** Always knowing what the app is doing, and never losing work to a usage cap.
+
+- **Busy light:** cyan = AI thinking, amber = building/rendering, violet = paused on a usage limit, plus a status strip with elapsed time and the current step.
+- **Status:** type `status` or click **Status** for an instant report from Holosmith (no AI call).
+- **Queue:** messages typed while busy are sent when the AI is free.
+- **Interrupt / Continue:** **Esc** or **Interrupt** stops the step and keeps the session. **Continue ›** picks it up again.
+- **Usage limits:** Holosmith reads the limit and reset time from each CLI's own reports (Claude Code, Codex, Gemini, Antigravity, Copilot). It pauses, notifies you, shows a countdown and **auto-resumes** when the window reopens, even after a restart. The chips show usage (for example "Claude 86%" or "capped · 3:00 PM").
 
 ---
 
